@@ -1,7 +1,8 @@
 Source: ceed-hub
 Section: misc
+Homepage: https://github.com/uChip/ceed-hub-Pi-5
 Priority: optional
-Maintainer: ceed-hub maintainers <maintainer@example.invalid>
+Maintainer: uChip <4139830+uChip@users.noreply.github.com>
 Build-Depends: debhelper-compat (= 13)
 Standards-Version: 4.7.0
 Rules-Requires-Root: no

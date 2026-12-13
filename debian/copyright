@@ -2,7 +2,7 @@ Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: ceed-hub
 
 Files: *
-Copyright: 2026 ceed-hub contributors
+Copyright: 2026 ceed-hub contributors (written by Claude, Anthropic; maintained by uChip)
 License: Apache-2.0
 
 Files: data/pt-speaker-v1.cfg

@@ -3,4 +3,4 @@ ceed-hub (0.1.0) unstable; urgency=medium
   * First release: hub v1 brightness/blank/power button/power-off, and
     pi-topSPEAKER v1 with an HDMI-audio EDID override, for Raspberry Pi OS Trixie.
 
- -- ceed-hub maintainers <maintainer@example.invalid>  Sun, 13 Dec 2026 15:23:31 -0700
+ -- uChip <4139830+uChip@users.noreply.github.com>  Sun, 13 Dec 2026 15:23:31 -0700

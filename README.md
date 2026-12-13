@@ -72,6 +72,28 @@ dpkg-buildpackage -us -uc -b
   Raspberry Pi OS reports undervoltage. A higher-current 18 V supply is recommended.
 - `docs/research-notes.md` has the full reverse-engineering and test log.
 
+## Credits and getting help
+
+This project was researched, written and tested by **Claude**, Anthropic's AI assistant, working through
+Claude Code with the repository owner ([uChip](https://github.com/uChip)), who supplied the hardware and the
+hands-on testing. It builds on pi-top's open-source [pi-topd](https://github.com/pi-top/pi-topd).
+
+**Asking Claude about this project.** Claude doesn't remember past conversations or watch this repository. Give it
+the repository as context, and it can answer questions or make changes with the full background:
+
+- **Claude Code** (recommended). Clone the repository and start Claude in it. Claude Code reads
+  [`CLAUDE.md`](CLAUDE.md) automatically, which points it to the protocol details and the research notes.
+  ```sh
+  git clone https://github.com/uChip/ceed-hub-Pi-5.git
+  cd ceed-hub-Pi-5
+  claude
+  ```
+  Then ask, for example: *"Add support for the pi-topSPEAKER v2"* or *"Why is my speaker silent?"*
+  If Claude Code runs on a different computer from the pi-top, it can work on the pi-top over SSH.
+- **claude.ai.** Upload or paste `CLAUDE.md`, `docs/research-notes.md` and the relevant source file, and ask your question.
+
+Bug reports and pull requests are welcome through GitHub issues.
+
 ## License
 
 Apache-2.0. Parts are derived from pi-top's pi-topd. See `debian/copyright`.
