@@ -1,0 +1,22 @@
+Source: ceed-hub
+Section: misc
+Priority: optional
+Maintainer: ceed-hub maintainers <maintainer@example.invalid>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+
+Package: ceed-hub
+Architecture: all
+Depends: python3, python3-spidev, python3-smbus2, initramfs-tools, ${misc:Depends}
+Recommends: raspi-config, i2c-tools
+Conflicts: pi-topd
+Description: support for the pi-top v1 hub (pi-topCEED) on current Raspberry Pi OS
+ Community driver for the pi-top v1 hub, as used in the pi-topCEED, on
+ Raspberry Pi OS Trixie (64-bit). It provides:
+  - screen brightness and blanking control (ceed-hub command)
+  - a clean shutdown when the hub's power button is held
+  - the hub cutting power at the end of a shutdown
+  - pi-topSPEAKER v1 set-up, and an EDID override so that the KMS driver
+    sends the HDMI audio that the speaker uses
+ Based on the hub protocol in pi-top's pi-topd (Apache-2.0).

@@ -1,0 +1,13 @@
+[Unit]
+Description=pi-top v1 hub (pi-topCEED) driver: brightness and power button
+Documentation=https://github.com/pi-top/pi-topd
+After=local-fs.target systemd-modules-load.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -I -B /usr/lib/ceed-hub/ceed_hub.py daemon
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

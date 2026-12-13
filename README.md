@@ -1,0 +1,78 @@
+# ceed-hub
+
+Community support for the **pi-top v1 hub**, as used in the **pi-topCEED**, on current
+**Raspberry Pi OS (Debian 13 "Trixie", 64-bit)**.
+
+pi-top's own software (`pi-topd`) no longer supports the v1 hub on new OS releases.
+This package brings the hardware back to full function with a small, self-contained driver.
+
+## What works
+
+| Feature | Status |
+|---|---|
+| Screen brightness (0–10) and blanking | ✅ `ceed-hub brightness 6`, `ceed-hub blank` / `unblank` |
+| Power button (hold ~3 s) → clean shutdown | ✅ |
+| Hub cuts power at the end of a shutdown | ✅ |
+| pi-topSPEAKER v1 (green PCB) through HDMI audio | ✅ set up automatically at boot |
+| pi-topPROTO | ✅ passive board, needs no software |
+| pi-topSPEAKER v2, pi-topPULSE | ❌ not yet |
+| Original pi-top v1 laptop battery | ❌ not yet (the CEED has no battery) |
+
+Tested on a Raspberry Pi 3B in a pi-topCEED. Pi 4 and Pi 5 support is planned.
+
+## Install
+
+```sh
+sudo apt install ./ceed-hub_<version>_all.deb
+sudo reboot
+```
+
+The installer runs `ceed-hub-setup`, which:
+
+1. enables SPI and I2C in `/boot/firmware/config.txt`
+2. builds an **EDID override** from the attached panel and adds
+   `drm.edid_firmware=HDMI-A-1:edid/ceed-hub.bin` to `/boot/firmware/cmdline.txt`
+3. rebuilds the initramfs, so that the override is available when the display driver loads
+
+Check the configuration with `sudo ceed-hub-setup --status`. `apt remove ceed-hub` removes the EDID override
+and leaves SPI and I2C enabled.
+
+## Use
+
+```sh
+ceed-hub status                 # device, brightness, lid, blank state
+ceed-hub brightness 7           # or: up / down
+ceed-hub blank                  # backlight off; ceed-hub unblank to restore
+```
+
+Users must be in the `video` group to send commands. The default Raspberry Pi OS user already is.
+
+## How it works
+
+- **Hub protocol:** single-byte full-duplex frames on SPI0 CE1 (`/dev/spidev0.1`), at 9600 Hz in mode 0. The format is
+  documented at the top of `src/ceed_hub.py`. It comes from pi-top's
+  [pi-topd](https://github.com/pi-top/pi-topd) (Apache-2.0).
+- **Power-off:** a `systemd-shutdown` hook (`ceed-hub-poweroff`) sends the shutdown frame after the
+  filesystems are read-only. It does nothing on reboot.
+- **Speaker audio:** the pi-topSPEAKER v1 plays audio that the hub extracts from the HDMI signal. The
+  CEED panel's EDID has no audio block, so under KMS the Pi sends no HDMI audio.
+  The EDID override adds a CTA-861 block that declares 2-channel LPCM audio. The speaker's codec is then
+  configured over I2C, using pi-top's register script. HDMI is made the preferred PipeWire output.
+
+## Build
+
+```sh
+sudo apt install debhelper
+dpkg-buildpackage -us -uc -b
+```
+
+## Notes
+
+- **Power supply:** the stock pi-topCEED supply is 18 V, 1 A, with a 5.5 mm centre-positive plug. With a Pi 3B,
+  Raspberry Pi OS reports undervoltage. A higher-current 18 V supply is recommended.
+- `docs/research-notes.md` has the full reverse-engineering and test log.
+
+## License
+
+Apache-2.0. Parts are derived from pi-top's pi-topd. See `debian/copyright`.
+This is not an official pi-top product.

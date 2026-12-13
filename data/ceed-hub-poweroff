@@ -1,0 +1,6 @@
+#!/bin/sh
+# systemd-shutdown hook: runs after filesystems are read-only, just before the
+# final power-off. It tells the pi-top v1 hub to cut power. It does nothing on reboot.
+case "$1" in
+  poweroff|halt) exec /usr/bin/python3 -I -B /usr/lib/ceed-hub/ceed_hub.py poweroff-hub ;;
+esac

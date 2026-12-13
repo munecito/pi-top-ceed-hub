@@ -1,0 +1,9 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+    # Enable SPI/I2C and install the HDMI-audio EDID override. A failure here
+    # must not break the install: the user can rerun ceed-hub-setup.
+    ceed-hub-setup --enable || echo "ceed-hub: setup failed, rerun 'sudo ceed-hub-setup'" >&2
+fi
+#DEBHELPER#
+exit 0

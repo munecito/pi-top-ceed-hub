@@ -1,0 +1,12 @@
+[Unit]
+Description=Initialise pi-topSPEAKER v1 on the pi-top v1 hub (ceed-hub)
+After=local-fs.target systemd-modules-load.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I -B /usr/lib/ceed-hub/pt_speaker_v1_init.py /usr/lib/ceed-hub/pt-speaker-v1.cfg
+SuccessExitStatus=1
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,88 @@
+# Pi-TopCEED revival: research notes (2026-12-13)
+
+## Hardware in scope
+- pi-topCEED with hub v1 ("pthub", the same hub family as the original pi-top v1). The CEED has no battery.
+- Raspberry Pi 3B now. Targets: Pi 4 and Pi 5.
+- pi-topPROTO v1: a passive proto board with no electronics, so it needs no software.
+- pi-topSPEAKER: the version is still to be confirmed (v1 = green PCB, v2 = black PCB).
+
+## Key finding: pi-top still publishes the v1 hub driver code
+- https://github.com/pi-top/pi-topd (Apache-2.0, v5.8.2, Nov 2026, built for **bookworm only**).
+  - `pitopd/pthub/pthub_spi.py`: the hub v1 / CEED protocol.
+  - `pitopd/pthub/pthub_i2c.py`: the pi-top v1 battery at I2C 0x0B. The CEED doesn't need it.
+  - `pitopd/poweroff.py`: the legacy v1 poweroff sequence. Note the `cshigh` / "old kernel" quirk.
+  - `pitopd/ptspeaker/ptspeaker.py`, `peripheral_manager.py`, `sys_config.py`: speaker setup.
+- https://github.com/pi-top/pi-top-Python-SDK (Apache-2.0): has the device IDs and the CEED brightness range 0-10.
+- packagecloud `pi-top/pi-top-os` has a `bookworm` suite and **no `trixie` suite**.
+- Forum reports say pi-top's current install leaves old hubs non-functional, and staff have said, second-hand, that old hubs aren't a priority.
+
+## Hub v1 SPI protocol (from pthub_spi.py)
+- `/dev/spidev0.1` (SPI0, CE1), 9600 Hz, mode 0, 8 bits, MSB first. Single-byte full-duplex exchanges.
+- Pi -> hub byte: `[7] brightness parity | [6:3] brightness 0-10 | [2] state parity | [1] screen off | [0] shutdown`.
+  - Sending `0xFF` asks the hub for its state.
+- Hub -> Pi byte: `[7] parity | [6:3] brightness | [2] lid open | [1] screen blanked | [0] shutdown requested`.
+  - If bit 7 = 0 and bits 6:3 = 1111, the byte is a device ID instead: the low 3 bits are 000 for pi-top v1 and 001 for CEED.
+- A shutdown request is accepted after 2 consecutive set bits. The Pi then sends its shutdown bit at poweroff so the hub cuts power.
+- A community post (DesH) describes "0x20|level" for brightness. This conflicts with the above and needs verifying on the hardware.
+
+## Speaker
+- v1 speaker: I2C 0x71/0x72/0x73 (left/mono/right) enable register 0x00, plus a config write to 0x18. Audio comes **from the HDMI stream**.
+  pi-topd forces **FKMS** and `hdmi_drive=2` for this setup. This is the biggest risk:
+  - FKMS is deprecated.
+  - The Pi 5 has no FKMS.
+  - KMS ignores `hdmi_drive`, so it would likely need an EDID override that advertises audio.
+- v2 speaker on the v1 hub: I2S through the HiFiBerry DAC overlay, under KMS. This is the more modern-friendly path.
+
+## Community work
+- https://github.com/DanC1985/Pi-Top-Pico-Hack: uses a Pico as a bridge to drive the hub (Pi 4).
+- https://forum.pi-top.com/t/pi-top-1-with-raspberry-pi-5/2700: a CM5 on a v1 hub with brightness over SPI and the v2 speaker working.
+  - Buttons appear as the input device "PT Global Button Controller".
+- The old `python3-pt-hub-v1` deb (1.0.8) is reportedly in the archived zip linked in that thread.
+
+## Pi 4 / Pi 5 notes
+- spidev / smbus2 work on the Pi 5 (RP1).
+- The video cable needs to change to micro-HDMI.
+- Power budget through the hub needs checking, especially for the Pi 5.
+
+## Hardware findings on the test CEED (2026-12-13)
+- Pi 3B Rev 1.2, Trixie, kernel 6.18.65+rpt-rpi-v8, KMS (vc4-kms-v3d), labwc + PipeWire.
+- I2C and SPI are enabled through raspi-config. The original config is saved as /boot/firmware/config.txt.orig-2026-12-13.
+- **Hub responds on /dev/spidev0.1** (mode 0, 9600 Hz). Repeated 0xFF probes alternate between:
+  - `0x79` = device-ID frame, id 001 = **CEED**
+  - `0x44` = state frame: parity OK, brightness 8, lid open, not blanked, no shutdown
+  - The first read after opening returned 0x00 (pi-topd ignores this during init).
+  - This confirms the pi-topd protocol. The "0x20|level" community variant is not needed.
+- **I2C bus 1: only 0x71 responds = pi-topSPEAKER v1, LEFT mode** (0x71=L, 0x72=R, 0x73=M).
+  - 0x71 is a gate. Writing 0x01 to reg 0x00 allows writes to the codec at 0x18 ("W 30" in setup.cfg = 8-bit address 0x30).
+  - The codec looks like a TI TLV320DAC31xx that receives I2S from the hub's HDMI audio extraction.
+  - The register script is pi-topd `pitopd/ptspeaker/setup.cfg` (48 common W lines plus one L/R/M line each).
+- **EDID** via the hub: BOE panel 1366x768, "NT14N41", EDID 1.3, 128 bytes, **no CEA extension**, so there is no audio.
+  - vc4 reports `sad_count 0`, which means HDMI audio is disabled under KMS.
+  - Plan: use `drm.edid_firmware=HDMI-A-1:edid/pitop-ceed.bin`, made of the same base block plus a CEA-861 extension with basic audio (2ch LPCM).
+- Power: repeated "Undervoltage detected!" in the log, `get_throttled=0x50000` (undervoltage has occurred, throttling has occurred).
+- mDNS (`<host>.local`) name resolution was unreliable right after reboots. Use the IP address for remote work.
+
+## Progress 2026-12-13 (afternoon)
+- Brightness write confirmed. Frames are built per pthub_spi `_parse_state_to_bits`. Sending 0x20 (level 4) then 0xC0 (level 8): the hub reports the new level about 0.5 s later. Hub replies alternate ID/state frames.
+- EDID override: `edid/make_edid.py` adds a CTA-861 extension (underscan, basic audio, LPCM 2ch ADB, FL/FR SADB, HDMI VSDB).
+  - Installed on the CEED to /usr/lib/firmware/edid/pitop-ceed.bin.
+  - An initramfs hook (/etc/initramfs-tools/hooks/pitop-ceed-edid) is required because vc4.ko loads from the initramfs.
+  - cmdline: `drm.edid_firmware=HDMI-A-1:edid/pitop-ceed.bin`. The original is saved as cmdline.txt.orig-2026-12-13.
+  - Result: ELD sad_count=1, LPCM 2ch, and PipeWire now shows the "Built-in Audio Digital Stereo (HDMI)" sink.
+- Speaker v1 init: `speaker/pt_speaker_v1_init.py` + `speaker/pt-speaker-v1.cfg` (vendor script) ran OK on gate 0x71 (L).
+- A 440 Hz test tone was played to the HDMI sink. Awaiting a listening report from the user.
+
+## ceed-hub service (first version, deployed to the CEED 2026-12-13)
+- `ceed-hub/ceed_hub.py`: daemon + CLI + `poweroff-hub`. Socket /run/ceed-hub/ceed-hub.sock, group `video`.
+- The daemon polls every 0.25 s. It applies queued brightness and blank changes, and powers off after 2 consecutive hub shutdown bits.
+- `ceed-hub/systemd/`: ceed-hub.service, ceed-speaker.service (oneshot v1 speaker init), the system-shutdown hook (poweroff/halt only, after the filesystems are read-only), and the /usr/bin/ceed-hub wrapper.
+- Installed on the CEED by hand to /usr/lib/ceed-hub, /etc/systemd/system, and /usr/lib/systemd/system-shutdown/ceed-hub-poweroff.
+- Verified: device ID, status, brightness set/up, blank/unblank.
+- Still to test: the power button triggering a clean shutdown, the hub cutting power, and the speaker after a cold boot.
+
+## Power button and power-off (2026-12-13)
+- Short press: the hub sends nothing. Long press (~3 s): the hub sets the shutdown bit (frame 0xC5 = brightness 8, lid open, shutdown), the daemon confirms 2 frames in a row, then `systemctl poweroff`, then the shutdown hook, then **the hub cuts power**. Fully working.
+- Desktop-menu shutdown also leads to the hub cutting power (via the system-shutdown hook).
+- After a cold power-up the hub may send only state frames (no ID frames) for a while, and the first byte after opening is 0x00.
+- RPi OS ships /usr/lib/systemd/journald.conf.d/40-rpi-volatile-storage.conf. The CEED now has /etc/systemd/journald.conf.d/99-persistent.conf to keep logs.
+- PSU: pi-top-branded 18 V 1 A, 5.5 mm barrel, centre positive. Undervoltage is still flagged on every boot (throttled=0x50000).

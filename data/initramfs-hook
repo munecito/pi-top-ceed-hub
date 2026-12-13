@@ -1,0 +1,7 @@
+#!/bin/sh
+# Include the ceed-hub EDID override: vc4 is loaded from the initramfs, so the
+# firmware named by drm.edid_firmware must be in it as well.
+[ "$1" = prereqs ] && exit 0
+. /usr/share/initramfs-tools/hook-functions
+[ -f /usr/lib/firmware/edid/ceed-hub.bin ] && copy_file firmware /usr/lib/firmware/edid/ceed-hub.bin
+exit 0
