@@ -1,3 +1,10 @@
+ceed-hub (0.2.3) unstable; urgency=medium
+
+  * Screen Brightness: clicking the slider trough now moves one level
+    (the GTK default page was 10 levels, which jumped to the end of the range).
+
+ -- uChip <4139830+uChip@users.noreply.github.com>  Sun, 13 Dec 2026 16:55:35 -0700
+
 ceed-hub (0.2.2) unstable; urgency=medium
 
   * Remember the brightness in /var/lib/ceed-hub/brightness and restore it at

@@ -29,6 +29,10 @@ class BrightnessWindow(Gtk.Window):
                                                     Gtk.IconSize.BUTTON), False, False, 0)
         self.scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 1, 10, 1)
         self.scale.set_digits(0)
+        self.scale.set_round_digits(0)
+        # Clicking the trough moves one "page". Make that one level, as GTK's
+        # default of 10 x step jumps straight to the end of the range.
+        self.scale.get_adjustment().set_page_increment(1)
         self.scale.set_hexpand(True)
         for mark in range(1, 11):
             self.scale.add_mark(mark, Gtk.PositionType.BOTTOM, None)
