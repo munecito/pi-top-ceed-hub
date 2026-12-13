@@ -2,6 +2,8 @@
 Description=pi-top v1 hub (pi-topCEED) driver: brightness and power button
 Documentation=https://github.com/uChip/pi-top-ceed-hub
 After=local-fs.target systemd-modules-load.service
+# Stop before the desktop at shutdown, so the screen blanks straight from it.
+After=display-manager.service
 
 [Service]
 Type=simple

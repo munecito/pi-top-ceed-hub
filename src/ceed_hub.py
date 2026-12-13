@@ -47,6 +47,9 @@ KEY_BRIGHTNESSDOWN, KEY_BRIGHTNESSUP = 224, 225
 EV_KEY = 1
 INPUT_EVENT = struct.Struct("llHHi")  # struct input_event: timeval, type, code, value
 KEY_MIN_BRIGHTNESS = 1  # keys never turn the backlight fully off
+# The hub starts at brightness 5 after a power cut, so the daemon remembers the level.
+BRIGHTNESS_FILE = "/var/lib/ceed-hub/brightness"
+SAVE_DELAY = 2.0  # seconds a level must hold before it is saved
 
 log = logging.getLogger("ceed-hub")
 
@@ -99,6 +102,9 @@ class Hub:
         self._shutdown_count = 0
         self._shutdown_started = False
         self._target = None  # (brightness, monotonic time) of the last request
+        self._saved = load_brightness()
+        self._restore = self._saved  # level to restore once the hub reports state
+        self._seen = (None, 0.0)  # (brightness, monotonic time first seen)
 
     def xfer(self, byte):
         return self.spi.xfer2([byte], SPI_HZ)[0]
@@ -164,8 +170,31 @@ class Hub:
                 b = 8
             self.pending = (max(0, min(10, b)), bool(off))
 
+    def remember(self, force=False):
+        """Save the brightness once it has held for SAVE_DELAY seconds."""
+        level = self.state["brightness"]
+        if level is None:
+            return
+        if level != self._seen[0]:
+            self._seen = (level, time.monotonic())
+        if level != self._saved and (force or time.monotonic() - self._seen[1] >= SAVE_DELAY):
+            try:
+                os.makedirs(os.path.dirname(BRIGHTNESS_FILE), exist_ok=True)
+                with open(BRIGHTNESS_FILE, "w") as f:
+                    f.write("%d\n" % level)
+                self._saved = level
+            except OSError as exc:
+                log.warning("cannot save brightness: %s", exc)
+
     def run(self, stop):
         while not stop.is_set():
+            if self._restore is not None and self.state["brightness"] is not None:
+                if self.state["brightness"] != self._restore:
+                    log.info("restoring brightness %d", self._restore)
+                    self.request(brightness=self._restore, screen_off=False)
+                self._restore = None
+            elif self._restore is None:
+                self.remember()
             with self.lock:
                 pending, self.pending = self.pending, None
             if pending is not None:
@@ -175,6 +204,14 @@ class Hub:
             else:
                 self.process(self.xfer(0xFF))
             stop.wait(CYCLE)
+        self.remember(force=True)
+        if powering_off():
+            # Turn the backlight off now, so the shutdown messages that appear
+            # after the desktop closes are not shown. On reboot the screen stays
+            # on, because the hub keeps power and the boot splash should show.
+            level = self.brightness() or 8
+            self.xfer(encode(level, screen_off=True))
+            log.info("power-off in progress: screen blanked")
         self.spi.close()
 
 
@@ -201,6 +238,24 @@ def serve(hub, stop):
     threading.Thread(target=server.serve_forever, daemon=True).start()
     stop.wait()
     server.shutdown()
+
+
+def load_brightness():
+    try:
+        with open(BRIGHTNESS_FILE) as f:
+            return max(1, min(10, int(f.read().strip())))
+    except (OSError, ValueError):
+        return None
+
+
+def powering_off():
+    """True while systemd is shutting down to poweroff or halt (not reboot)."""
+    try:
+        jobs = subprocess.run(["systemctl", "list-jobs", "--no-legend", "--plain"],
+                              capture_output=True, text=True, timeout=3).stdout
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return any(t in jobs for t in ("poweroff.target", "halt.target"))
 
 
 def has_brightness_keys(event_path):

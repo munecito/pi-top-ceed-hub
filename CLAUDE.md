@@ -25,6 +25,8 @@ Raspberry Pi 3B, a pi-topSPEAKER v1 and a pi-topPROTO.
 - Hub v1: `/dev/spidev0.1`, 9600 Hz, mode 0, single-byte full-duplex frames. Pi→hub: `[7] parity(brightness) [6:3] brightness 0-10 [2] parity(bits1:0) [1] screen off [0] shutdown`. `0xFF` = poll.
   Hub→Pi: `[7] parity [6:3] brightness [2] lid open [1] blanked [0] shutdown request`. `0b01111xxx` is an ID frame (001 = CEED, 000 = pi-top v1).
   After a cold power-up the hub may send no ID frames. The first byte after opening can be 0x00.
+  After a power cut the hub always starts at brightness 5, so the daemon saves the level to /var/lib/ceed-hub/brightness and restores it.
+  The daemon blanks the screen when it is stopped during a poweroff or halt (not a reboot), to hide the shutdown console text.
 - Power button: only a long press (~3 s) sets the shutdown bit. Sending a frame with the shutdown bit set makes the hub cut power,
   so this is done only from the systemd-shutdown hook, after the filesystems are read-only.
 - pi-topSPEAKER v1: an I2C gate at 0x71/0x72/0x73 (L/R/M) on register 0x00, and a TI codec at 0x18. Audio comes from the hub's
@@ -35,7 +37,7 @@ Raspberry Pi 3B, a pi-topSPEAKER v1 and a pi-topPROTO.
 ## Not yet done (good first tasks)
 - pi-topSPEAKER v2 (I2S / HiFiBerry DAC overlay), pi-topPULSE, and the pi-top v1 laptop battery (I2C 0x0B; see pi-topd `pthub_i2c.py`).
 - Raspberry Pi 4 and Pi 5 testing: micro-HDMI cabling, power budget, connector naming (HDMI-A-1 vs HDMI-A-2).
-- Hiding shutdown console text, an ID-frame handshake at cold start, and optional labwc shortcuts for keyboards without brightness keys.
+- An ID-frame handshake at cold start, and optional labwc shortcuts for keyboards without brightness keys.
 - Note: volume keys are handled by Raspberry Pi OS (labwc → `wfpanelctl volumepulse`). Changing the volume while muted unmutes first; this is volumepulse behaviour, not a bug.
 
 ## Rules for changes

@@ -86,3 +86,7 @@
 - After a cold power-up the hub may send only state frames (no ID frames) for a while, and the first byte after opening is 0x00.
 - RPi OS ships /usr/lib/systemd/journald.conf.d/40-rpi-volatile-storage.conf. The CEED now has /etc/systemd/journald.conf.d/99-persistent.conf to keep logs.
 - PSU: pi-top-branded 18 V 1 A, 5.5 mm barrel, centre positive. Undervoltage is still flagged on every boot (throttled=0x50000).
+
+## Shutdown polish (2026-12-13, 0.2.1-0.2.2)
+- Shutdown console text is hidden by blanking at daemon stop when `systemctl list-jobs` shows poweroff/halt.target. The unit has `After=display-manager.service`, so it stops before the desktop. Confirmed with the button and the menu.
+- The hub resets to **brightness 5 after a power cut**: the log showed 10 before the power-off and 5 after the power-up. The level is now saved after it holds for 2 s and on stop, and restored on start.
