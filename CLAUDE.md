@@ -13,6 +13,7 @@ Raspberry Pi 3B, a pi-topSPEAKER v1 and a pi-topPROTO.
 
 ## Layout
 - `src/ceed_hub.py`: the hub daemon (`ceed-hub daemon`), the CLI client, and `poweroff-hub`. The protocol is documented in its docstring.
+- `src/ceed_hub_brightness.py`: the GTK "Screen Brightness" app (desktop entry in `data/`).
 - `src/ceed_hub_setup.py`: `ceed-hub-setup`. Enables SPI/I2C, builds and installs the EDID override, and edits cmdline.txt and the initramfs.
 - `src/pt_speaker_v1_init.py`: pi-topSPEAKER v1 codec init. It replays `data/pt-speaker-v1.cfg` (pi-top's register script).
 - `data/`: shell wrappers, the systemd-shutdown hook, the initramfs hook, and the WirePlumber rule that prefers HDMI.
@@ -34,7 +35,8 @@ Raspberry Pi 3B, a pi-topSPEAKER v1 and a pi-topPROTO.
 ## Not yet done (good first tasks)
 - pi-topSPEAKER v2 (I2S / HiFiBerry DAC overlay), pi-topPULSE, and the pi-top v1 laptop battery (I2C 0x0B; see pi-topd `pthub_i2c.py`).
 - Raspberry Pi 4 and Pi 5 testing: micro-HDMI cabling, power budget, connector naming (HDMI-A-1 vs HDMI-A-2).
-- Brightness hotkeys, hiding shutdown console text, and an ID-frame handshake at cold start.
+- Hiding shutdown console text, an ID-frame handshake at cold start, and optional labwc shortcuts for keyboards without brightness keys.
+- Note: volume keys are handled by Raspberry Pi OS (labwc → `wfpanelctl volumepulse`). Changing the volume while muted unmutes first; this is volumepulse behaviour, not a bug.
 
 ## Rules for changes
 - **Never risk the hardware.** It is old and irreplaceable. Don't write unknown SPI frames or I2C registers. Never send the

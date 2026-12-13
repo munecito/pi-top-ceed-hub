@@ -11,6 +11,9 @@ This package brings the hardware back to full function with a small, self-contai
 | Feature | Status |
 |---|---|
 | Screen brightness (0–10) and blanking | ✅ `ceed-hub brightness 6`, `ceed-hub blank` / `unblank` |
+| Keyboard brightness keys (any keyboard, including Bluetooth) | ✅ handled by the service, so they work on the desktop, the console and the login screen |
+| **Screen Brightness** app (Preferences menu) | ✅ |
+| Keyboard volume / mute keys and the taskbar volume control | ✅ Raspberry Pi OS's own controls, which work once HDMI is the default output |
 | Power button (hold ~3 s) → clean shutdown | ✅ |
 | Hub cuts power at the end of a shutdown | ✅ |
 | pi-topSPEAKER v1 (green PCB) through HDMI audio | ✅ set up automatically at boot |
