@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Screen Brightness
+Comment=Adjust the pi-topCEED screen brightness
+Exec=/usr/bin/python3 -I -B /usr/lib/ceed-hub/ceed_hub_brightness.py
+Icon=display-brightness-symbolic
+Categories=Settings;DesktopSettings;HardwareSettings;
+Keywords=brightness;backlight;screen;display;pi-top;
+StartupNotify=false

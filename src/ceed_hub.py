@@ -19,12 +19,18 @@ Commands:
   ceed-hub brightness [N|up|down] get or set the backlight (0-10)
   ceed-hub blank | unblank        turn the backlight off or on
   ceed-hub poweroff-hub           final step of a power-off: ask the hub to cut power
+
+The daemon also handles the standard brightness keys (KEY_BRIGHTNESSUP/DOWN)
+on any keyboard, including Bluetooth keyboards that connect later.
 """
+import glob
 import json
 import logging
 import os
+import select
 import socket
 import socketserver
+import struct
 import subprocess
 import sys
 import threading
@@ -37,6 +43,10 @@ SOCK_PATH = SOCK_DIR + "/ceed-hub.sock"
 SOCK_GROUP = "video"
 SHUTDOWN_CONFIRMATIONS = 2  # consecutive shutdown bits, as in pi-topd
 DEVICE_NAMES = {0b000: "pi-top v1", 0b001: "pi-topCEED"}
+KEY_BRIGHTNESSDOWN, KEY_BRIGHTNESSUP = 224, 225
+EV_KEY = 1
+INPUT_EVENT = struct.Struct("llHHi")  # struct input_event: timeval, type, code, value
+KEY_MIN_BRIGHTNESS = 1  # keys never turn the backlight fully off
 
 log = logging.getLogger("ceed-hub")
 
@@ -88,6 +98,7 @@ class Hub:
                       "blanked": None, "shutdown_requests": 0, "bad_frames": 0}
         self._shutdown_count = 0
         self._shutdown_started = False
+        self._target = None  # (brightness, monotonic time) of the last request
 
     def xfer(self, byte):
         return self.spi.xfer2([byte], SPI_HZ)[0]
@@ -130,7 +141,21 @@ class Hub:
             log.warning("power button pressed: powering off")
             subprocess.Popen(["systemctl", "poweroff"])
 
+    def brightness(self):
+        """Brightness that steps are based on: a recent request wins over the
+        hub's report, which lags by up to half a second."""
+        if self._target and time.monotonic() - self._target[1] < 1.5:
+            return self._target[0]
+        return self.state["brightness"]
+
+    def step(self, delta, minimum=0):
+        level = max(minimum, min(10, (self.brightness() or 0) + delta))
+        self.request(brightness=level, screen_off=False)
+        return level
+
     def request(self, brightness=None, screen_off=None):
+        if brightness is not None:
+            self._target = (max(0, min(10, brightness)), time.monotonic())
         with self.lock:
             cur_b, cur_off = self.pending or (self.state["brightness"], self.state["blanked"])
             b = cur_b if brightness is None else brightness
@@ -178,17 +203,73 @@ def serve(hub, stop):
     server.shutdown()
 
 
+def has_brightness_keys(event_path):
+    """True if the input device advertises KEY_BRIGHTNESSUP (from sysfs)."""
+    name = os.path.basename(event_path)
+    try:
+        with open("/sys/class/input/%s/device/capabilities/key" % name) as f:
+            words = f.read().split()
+    except OSError:
+        return False
+    bits = 8 * struct.calcsize("l")  # sysfs prints the bitmap as C longs, most significant first
+    index, bit = divmod(KEY_BRIGHTNESSUP, bits)
+    words.reverse()
+    return index < len(words) and bool(int(words[index], 16) >> bit & 1)
+
+
+def watch_keys(hub, stop):
+    """Step the brightness on KEY_BRIGHTNESSUP/DOWN from any keyboard.
+
+    Devices are read without grabbing them, so the desktop still sees the keys.
+    New devices (Bluetooth keyboards connecting later) are picked up on rescan.
+    """
+    fds = {}  # fd -> path
+    last_scan = 0
+    while not stop.is_set():
+        if time.monotonic() - last_scan > 3:
+            last_scan = time.monotonic()
+            open_paths = set(fds.values())
+            for path in glob.glob("/dev/input/event*"):
+                if path not in open_paths and has_brightness_keys(path):
+                    try:
+                        fds[os.open(path, os.O_RDONLY | os.O_NONBLOCK)] = path
+                        log.info("watching brightness keys on %s", path)
+                    except OSError as exc:
+                        log.debug("cannot open %s: %s", path, exc)
+        if not fds:
+            stop.wait(3)
+            continue
+        ready, _, _ = select.select(list(fds), [], [], 1)
+        for fd in ready:
+            try:
+                data = os.read(fd, INPUT_EVENT.size * 32)
+            except OSError:
+                data = b""
+            if not data:  # device went away
+                log.info("stopped watching %s", fds.pop(fd))
+                os.close(fd)
+                continue
+            for i in range(0, len(data) - INPUT_EVENT.size + 1, INPUT_EVENT.size):
+                _, _, etype, code, value = INPUT_EVENT.unpack_from(data, i)
+                if etype == EV_KEY and value in (1, 2) and code in (KEY_BRIGHTNESSUP, KEY_BRIGHTNESSDOWN):
+                    level = hub.step(1 if code == KEY_BRIGHTNESSUP else -1, KEY_MIN_BRIGHTNESS)
+                    log.debug("brightness key -> %d", level)
+    for fd in fds:
+        os.close(fd)
+
+
 def command(hub, words):
     if not words or words[0] == "status":
-        return dict(hub.state)
+        return dict(hub.state, brightness=hub.brightness())
     cmd, arg = words[0], (words[1] if len(words) > 1 else None)
     if cmd == "brightness":
         if arg is None:
             return {"brightness": hub.state["brightness"]}
-        cur = hub.state["brightness"] or 0
-        level = cur + 1 if arg == "up" else cur - 1 if arg == "down" else int(arg)
-        hub.request(brightness=max(0, min(10, level)), screen_off=False)
-        return {"brightness": max(0, min(10, level))}
+        if arg in ("up", "down"):
+            return {"brightness": hub.step(1 if arg == "up" else -1)}
+        level = max(0, min(10, int(arg)))
+        hub.request(brightness=level, screen_off=False)
+        return {"brightness": level}
     if cmd == "blank":
         hub.request(screen_off=True)
         return {"blanked": True}
@@ -215,23 +296,37 @@ def daemon(debug=False):
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: stop.set())
     threading.Thread(target=serve, args=(hub, stop), daemon=True).start()
+    threading.Thread(target=watch_keys, args=(hub, stop), daemon=True).start()
     log.info("ceed-hub running on /dev/spidev%d.%d", SPI_BUS, SPI_CS)
     hub.run(stop)
 
 
-def client(words):
+class ServiceError(Exception):
+    pass
+
+
+def send(words):
+    """Send one command to the daemon and return its reply (a dict)."""
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
         s.settimeout(3)
         try:
             s.connect(SOCK_PATH)
         except (FileNotFoundError, ConnectionRefusedError):
-            sys.exit("ceed-hub: service not running (systemctl status ceed-hub)")
+            raise ServiceError("service not running (systemctl status ceed-hub)")
         except PermissionError:
-            sys.exit("ceed-hub: permission denied (add the user to the '%s' group)" % SOCK_GROUP)
+            raise ServiceError("permission denied (add the user to the '%s' group)" % SOCK_GROUP)
         s.sendall((" ".join(words) + "\n").encode())
         reply = json.loads(s.makefile().readline())
     if "error" in reply:
-        sys.exit("ceed-hub: " + reply["error"])
+        raise ServiceError(reply["error"])
+    return reply
+
+
+def client(words):
+    try:
+        reply = send(words)
+    except ServiceError as exc:
+        sys.exit("ceed-hub: %s" % exc)
     for key, value in reply.items():
         print("%s: %s" % (key, value))
 

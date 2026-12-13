@@ -1,6 +1,6 @@
 [Unit]
 Description=pi-top v1 hub (pi-topCEED) driver: brightness and power button
-Documentation=https://github.com/uChip/ceed-hub-Pi-5
+Documentation=https://github.com/uChip/pi-top-ceed-hub
 After=local-fs.target systemd-modules-load.service
 
 [Service]

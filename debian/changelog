@@ -1,3 +1,13 @@
+ceed-hub (0.2.0) unstable; urgency=medium
+
+  * Brightness keys (KEY_BRIGHTNESSUP/DOWN) on any keyboard, including
+    Bluetooth keyboards that connect later, are handled by the daemon.
+  * New "Screen Brightness" desktop app (Preferences menu).
+  * Brightness steps are based on the last request, so repeated key presses
+    are not lost while the hub's report lags.
+
+ -- uChip <4139830+uChip@users.noreply.github.com>  Sun, 13 Dec 2026 16:18:25 -0700
+
 ceed-hub (0.1.0) unstable; urgency=medium
 
   * First release: hub v1 brightness/blank/power button/power-off, and

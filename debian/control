@@ -1,6 +1,6 @@
 Source: ceed-hub
 Section: misc
-Homepage: https://github.com/uChip/ceed-hub-Pi-5
+Homepage: https://github.com/uChip/pi-top-ceed-hub
 Priority: optional
 Maintainer: uChip <4139830+uChip@users.noreply.github.com>
 Build-Depends: debhelper-compat (= 13)
@@ -10,7 +10,7 @@ Rules-Requires-Root: no
 Package: ceed-hub
 Architecture: all
 Depends: python3, python3-spidev, python3-smbus2, initramfs-tools, ${misc:Depends}
-Recommends: raspi-config, i2c-tools
+Recommends: raspi-config, i2c-tools, python3-gi, gir1.2-gtk-3.0
 Conflicts: pi-topd
 Description: support for the pi-top v1 hub (pi-topCEED) on current Raspberry Pi OS
  Community driver for the pi-top v1 hub, as used in the pi-topCEED, on

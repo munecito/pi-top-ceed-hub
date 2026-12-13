@@ -84,8 +84,8 @@ the repository as context, and it can answer questions or make changes with the 
 - **Claude Code** (recommended). Clone the repository and start Claude in it. Claude Code reads
   [`CLAUDE.md`](CLAUDE.md) automatically, which points it to the protocol details and the research notes.
   ```sh
-  git clone https://github.com/uChip/ceed-hub-Pi-5.git
-  cd ceed-hub-Pi-5
+  git clone https://github.com/uChip/pi-top-ceed-hub.git
+  cd pi-top-ceed-hub
   claude
   ```
   Then ask, for example: *"Add support for the pi-topSPEAKER v2"* or *"Why is my speaker silent?"*
