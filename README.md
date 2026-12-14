@@ -6,6 +6,10 @@ Community support for the **pi-top v1 hub**, as used in the **pi-topCEED**, on c
 pi-top's own software (`pi-topd`) no longer supports the v1 hub on new OS releases.
 This package brings the hardware back to full function with a small, self-contained driver.
 
+> **This repository was built by Claude**, Anthropic's AI assistant. For help, questions or changes,
+> read [Credits and getting help](#credits-and-getting-help) first. It explains how to give Claude this
+> repository as context, so you get answers from the full project background.
+
 ## What works
 
 | Feature | Status |
