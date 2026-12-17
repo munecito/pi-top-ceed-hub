@@ -90,3 +90,9 @@
 ## Shutdown polish (2026-12-13, 0.2.1-0.2.2)
 - Shutdown console text is hidden by blanking at daemon stop when `systemctl list-jobs` shows poweroff/halt.target. The unit has `After=display-manager.service`, so it stops before the desktop. Confirmed with the button and the menu.
 - The hub resets to **brightness 5 after a power cut**: the log showed 10 before the power-off and 5 after the power-up. The level is now saved after it holds for 2 s and on stop, and restored on start.
+
+## Clean-install test (2026-12-14, 8 GB card)
+- Fresh Raspberry Pi OS Trixie 64-bit (reference image 2026-12-12, kernel 6.18.65+rpt-rpi-v8) on a Pi 3B Rev 1.2, then `apt update && apt upgrade`.
+- `sudo apt install ./ceed-hub_0.2.3_all.deb` worked first time. The postinst ran `ceed-hub-setup`: SPI/I2C enabled, EDID written, cmdline.txt updated, initramfs rebuilt for both v8 and 2712 kernels, and both units enabled.
+- The final apt "Download is performed unsandboxed as root ... couldn't be accessed by user '_apt'" notice is harmless. It appears whenever a local .deb sits in a home directory that `_apt` can't read.
+- After a reboot, brightness and power management (button and power-off) worked as before. Sound was not tested on this install.
