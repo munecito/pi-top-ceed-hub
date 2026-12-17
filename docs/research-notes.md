@@ -96,3 +96,9 @@
 - `sudo apt install ./ceed-hub_0.2.3_all.deb` worked first time. The postinst ran `ceed-hub-setup`: SPI/I2C enabled, EDID written, cmdline.txt updated, initramfs rebuilt for both v8 and 2712 kernels, and both units enabled.
 - The final apt "Download is performed unsandboxed as root ... couldn't be accessed by user '_apt'" notice is harmless. It appears whenever a local .deb sits in a home directory that `_apt` can't read.
 - After a reboot, brightness and power management (button and power-off) worked as before. Sound was not tested on this install.
+
+## Clean-install test (2026-12-17, 128 GB card)
+- A fresh Trixie 64-bit image (Debian 13.8, kernel 6.18.65+rpt-rpi-v8) on the Pi 3B, then 0.2.3 installed from the .deb. Both services were active after a reboot. The speaker init found gate 0x71 (L). The EDID override gave an ELD with 2ch LPCM at 32/44.1/48 kHz, and the HDMI sink was the default.
+- `speaker-test -c2 -t sine -f 440`: the tone was heard once only, on the **left channel**. This matches the speaker's L mode (gate 0x71), and the unit has a single speaker. Right-only audio is therefore silent on this setup.
+- Possible improvement: a WirePlumber/PipeWire mono downmix. The speaker was an optional add-on (a CEED may have none, one or two), so this must be an **option**, not the default.
+- The hostname set in Imager did not apply (the card reports Pi-CEED2026). This explains why `pi-ceed2026-128g.local` failed to resolve.

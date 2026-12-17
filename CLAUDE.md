@@ -37,6 +37,8 @@ Raspberry Pi 3B, a pi-topSPEAKER v1 and a pi-topPROTO.
 ## Not yet done (good first tasks)
 - pi-topSPEAKER v2 (I2S / HiFiBerry DAC overlay), pi-topPULSE, and the pi-top v1 laptop battery (I2C 0x0B; see pi-topd `pthub_i2c.py`).
 - Raspberry Pi 4 and Pi 5 testing: micro-HDMI cabling, power budget, connector naming (HDMI-A-1 vs HDMI-A-2).
+- An optional mono downmix for a single pi-topSPEAKER v1 (L or R mode plays only one channel). It must be opt-in:
+  CEEDs may have no speaker, one, or two.
 - An ID-frame handshake at cold start, and optional labwc shortcuts for keyboards without brightness keys.
 - Note: volume keys are handled by Raspberry Pi OS (labwc → `wfpanelctl volumepulse`). Changing the volume while muted unmutes first; this is volumepulse behaviour, not a bug.
 
