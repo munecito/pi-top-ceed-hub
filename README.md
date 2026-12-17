@@ -6,6 +6,10 @@ Community support for the **pi-top v1 hub**, as used in the **pi-topCEED**, on c
 pi-top's own software (`pi-topd`) no longer supports the v1 hub on new OS releases.
 This package brings the hardware back to full function with a small, self-contained driver.
 
+![A pi-topCEED with its lower cover open, showing the hub mk1, pi-topPROTO, pi-topSPEAKER v1 and a Raspberry Pi 3B. The screen shows the Control Centre reporting Debian 13 (trixie), arm64.](docs/images/pi-topCEED-trixie.jpg)
+
+*The test unit: hub mk1, pi-topPROTO, pi-topSPEAKER v1 and a Raspberry Pi 3B, running Raspberry Pi OS Trixie 64-bit with ceed-hub.*
+
 > **This repository was built by Claude**, Anthropic's AI assistant. For help, questions or changes,
 > read [Credits and getting help](#credits-and-getting-help) first. It explains how to give Claude this
 > repository as context, so you get answers from the full project background.
