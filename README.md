@@ -34,8 +34,8 @@ Work on Raspberry Pi 5 support starts in early 2027. **Pi 4 owners:** we'd like 
 Watch this repository, or open an issue to say you can test.
 
 **Speakers:** the pi-topSPEAKER v1 was an optional add-on, so a CEED may have none, one or two. A single speaker
-in left (L) or right (R) mode plays only that channel of stereo audio. An option to mix both channels into one
-speaker is planned.
+in left (L) or right (R) mode plays only that channel of stereo audio. With one speaker, run
+`sudo ceed-hub-setup --speaker-mix mono` so that it plays both channels (see [Use](#use)).
 
 ## Install
 
@@ -65,6 +65,19 @@ ceed-hub blank                  # backlight off; ceed-hub unblank to restore
 ```
 
 Users must be in the `video` group to send commands. The default Raspberry Pi OS user already is.
+
+### Speaker channels
+
+Each pi-topSPEAKER v1 plays the channel it is set to: left, right or mono. If your CEED has only one speaker set to
+left or right, you will miss half of any stereo sound. Make every speaker play a mono mix of both channels with:
+
+```sh
+sudo ceed-hub-setup --speaker-mix mono   # takes effect at once and is kept across reboots
+sudo ceed-hub-setup --speaker-mix auto   # back to the default: each speaker plays its own channel
+```
+
+The setting is stored in `/etc/default/ceed-hub`. It uses the speaker's own mono-mix mode, so it works everywhere,
+including the console and the login screen.
 
 ## How it works
 

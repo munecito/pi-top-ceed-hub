@@ -102,3 +102,9 @@
 - `speaker-test -c2 -t sine -f 440`: the tone was heard once only, on the **left channel**. This matches the speaker's L mode (gate 0x71), and the unit has a single speaker. Right-only audio is therefore silent on this setup.
 - Possible improvement: a WirePlumber/PipeWire mono downmix. The speaker was an optional add-on (a CEED may have none, one or two), so this must be an **option**, not the default.
 - The hostname set in Imager did not apply (the card reports Pi-CEED2026). This explains why `pi-ceed2026-128g.local` failed to resolve.
+
+## Speaker mono mix (2026-12-17, 0.2.4)
+- Codec P0 R63 (DAC data path) is 0x95 = left, 0xA5 = right, 0xB5 = mono mix (D5-D4 = 01/10/11). These are the L/R/M lines of pi-top's script.
+- `SPEAKER_MIX=mono` makes the init use the M line on whatever gate is present. On gate 0x71 (L), a 440 Hz left tone and an 880 Hz right tone, 2 s apart, were **both heard**.
+- Note: with `speaker-test -c2 -P 2` in mono, the left and right tones run together and sound like one tone. Use separate `-s 1` / `-s 2` runs with different pitches.
+- Verified after installing the package and rebooting: the boot log says "initialised, mono mix" and `--status` shows "speaker mix: mono".

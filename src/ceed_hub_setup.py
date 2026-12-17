@@ -4,6 +4,9 @@
   ceed-hub-setup [--enable]   enable SPI/I2C and install the HDMI-audio EDID override
   ceed-hub-setup --remove     remove the EDID override (SPI/I2C are left enabled)
   ceed-hub-setup --status     show what is configured
+  ceed-hub-setup --speaker-mix mono|auto
+                              mono: each pi-topSPEAKER v1 plays both channels mixed
+                              auto: each plays the channel it is set to (default)
 
 Why the EDID override: the hub passes on the panel's EDID, which has no CTA-861
 extension, so the KMS driver (vc4) treats the panel as a DVI sink and sends no
@@ -12,7 +15,8 @@ extraction, so it stays silent. The override is the panel's own base block plus
 a CTA-861 extension that declares basic 2-channel LPCM audio. It is loaded with
 drm.edid_firmware=<connector>:edid/ceed-hub.bin.
 
-All steps are idempotent. A reboot is needed after changes.
+All steps are idempotent. A reboot is needed after changes, except for
+--speaker-mix, which re-initialises the speaker straight away.
 """
 import glob
 import os
@@ -29,6 +33,8 @@ FW_PATH = "/usr/lib/firmware/" + FW_NAME
 STATE_DIR = "/var/lib/ceed-hub"
 SAVED_EDID = STATE_DIR + "/panel-edid.bin"
 PARAM = "drm.edid_firmware"
+DEFAULTS = "/etc/default/ceed-hub"
+SPEAKER_UNIT = "ceed-hub-speaker.service"
 
 changed = []
 
@@ -165,6 +171,33 @@ def update_initramfs():
                        stdout=subprocess.DEVNULL)
 
 
+# ---------------------------------------------------------------- speaker mix
+
+def get_speaker_mix():
+    m = re.search(r"^\s*SPEAKER_MIX=\"?(\w+)", read(DEFAULTS), re.M) if os.path.exists(DEFAULTS) else None
+    return m.group(1).lower() if m else "auto"
+
+
+def set_speaker_mix(mix):
+    if mix not in ("mono", "auto"):
+        sys.exit("ceed-hub-setup: --speaker-mix takes mono or auto")
+    if get_speaker_mix() != mix:
+        lines = read(DEFAULTS).splitlines() if os.path.exists(DEFAULTS) else [
+            "# ceed-hub options (see ceed-hub-setup --help)"]
+        lines = [l for l in lines if not re.match(r"\s*SPEAKER_MIX=", l)]
+        if mix == "mono":
+            lines.append("SPEAKER_MIX=mono")
+        if any(l.strip() and not l.lstrip().startswith("#") for l in lines):
+            write(DEFAULTS, "\n".join(lines) + "\n")
+        elif os.path.exists(DEFAULTS):
+            os.remove(DEFAULTS)
+        changed.append("speaker mix set to " + mix)
+    # Re-run the speaker init now (the same codec script as at boot).
+    r = subprocess.run(["systemctl", "restart", SPEAKER_UNIT], check=False)
+    if r.returncode == 0:
+        say("speaker init re-run (%s)" % mix)
+
+
 # ---------------------------------------------------------------- actions
 
 def enable():
@@ -194,6 +227,7 @@ def status():
     print("EDID override:    %s" % (FW_PATH if os.path.exists(FW_PATH) else "not installed"))
     m = re.search(PARAM + r"=(\S+)", cmd)
     print("kernel parameter: %s" % (m.group(1) if m else "not set"))
+    print("speaker mix:      %s" % get_speaker_mix())
     for name, path in connected_hdmi():
         live = read(path + "/edid", "rb")
         print("%s EDID:     %d bytes, %s" % (name, len(live),
@@ -212,6 +246,11 @@ def main(argv):
         sys.exit("ceed-hub-setup: must be run as root")
     if not os.path.exists(CMDLINE_TXT):
         sys.exit("ceed-hub-setup: %s not found (is this Raspberry Pi OS?)" % CMDLINE_TXT)
+    if action == "--speaker-mix":
+        set_speaker_mix(argv[1].lower() if len(argv) > 1 else "")
+        for c in changed:
+            say(c)
+        return
     if action == "--enable":
         enable()
     elif action == "--remove":

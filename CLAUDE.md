@@ -32,13 +32,13 @@ Raspberry Pi 3B, a pi-topSPEAKER v1 and a pi-topPROTO.
 - pi-topSPEAKER v1: an I2C gate at 0x71/0x72/0x73 (L/R/M) on register 0x00, and a TI codec at 0x18. Audio comes from the hub's
   extraction of the HDMI audio stream. The CEED panel EDID (BOE NT14N41, 1366x768) has no CTA extension, so KMS sends no
   audio. That is why the EDID override exists.
+  The codec's channel select (P0 R63) is 0x95 L, 0xA5 R, 0xB5 mono mix. `ceed-hub-setup --speaker-mix mono` (0.2.4) uses the
+  script's M line on any gate. It is opt-in, because a CEED may have no speaker, one, or two.
 - The stock PSU is 18 V 1 A, 5.5 mm, centre positive. A Pi 3B reports undervoltage on it.
 
 ## Not yet done (good first tasks)
 - pi-topSPEAKER v2 (I2S / HiFiBerry DAC overlay), pi-topPULSE, and the pi-top v1 laptop battery (I2C 0x0B; see pi-topd `pthub_i2c.py`).
 - Raspberry Pi 4 and Pi 5 testing: micro-HDMI cabling, power budget, connector naming (HDMI-A-1 vs HDMI-A-2).
-- An optional mono downmix for a single pi-topSPEAKER v1 (L or R mode plays only one channel). It must be opt-in:
-  CEEDs may have no speaker, one, or two.
 - An ID-frame handshake at cold start, and optional labwc shortcuts for keyboards without brightness keys.
 - Note: volume keys are handled by Raspberry Pi OS (labwc → `wfpanelctl volumepulse`). Changing the volume while muted unmutes first; this is volumepulse behaviour, not a bug.
 

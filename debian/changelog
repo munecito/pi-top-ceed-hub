@@ -1,3 +1,14 @@
+ceed-hub (0.2.4) unstable; urgency=medium
+
+  * New option: `sudo ceed-hub-setup --speaker-mix mono` makes each
+    pi-topSPEAKER v1 play a mono mix of both channels, using the codec's own
+    mono-mix setting from pi-top's register script. Useful when only one
+    speaker is fitted. `--speaker-mix auto` (the default) restores the
+    channel the speaker is set to. The setting is kept in
+    /etc/default/ceed-hub and takes effect at once.
+
+ -- uChip <4139830+uChip@users.noreply.github.com>  Thu, 17 Dec 2026 09:13:15 -0700
+
 ceed-hub (0.2.3) unstable; urgency=medium
 
   * Screen Brightness: clicking the slider trough now moves one level

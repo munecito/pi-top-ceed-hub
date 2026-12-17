@@ -4,6 +4,7 @@ After=local-fs.target systemd-modules-load.service
 
 [Service]
 Type=oneshot
+EnvironmentFile=-/etc/default/ceed-hub
 ExecStart=/usr/bin/python3 -I -B /usr/lib/ceed-hub/pt_speaker_v1_init.py /usr/lib/ceed-hub/pt-speaker-v1.cfg
 SuccessExitStatus=1
 RemainAfterExit=yes
