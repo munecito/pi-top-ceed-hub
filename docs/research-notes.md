@@ -126,5 +126,6 @@ Test: 60 s idle, 300 s of 4-core `stress-ng`, 60 s cool-down on the Pi 3B, sampl
 - Measured at the USB port from + to -, the Pi had 4.98 V at idle, so the ground-side loss at idle was about 10 mV. It was not measured under load.
 - Both runs after the reseat reached about 80 C near the end of the load phase, and then the Pi limited its clock because of heat (flags 0x20002), not voltage.
 - Parts, read from the markings: U200 ATtiny24A (microcontroller, presumably the SPI hub controller); U4 STDP2600 (HDMI to DisplayPort, for the panel); U3 ST 25P20 (2 Mbit SPI flash, probably U4's firmware); U301 marked 54332, which matches the TI TPS54332 (28 V, 3.5 A buck converter, 0.8 V reference), with 33 uH inductor L300: the main 5 V regulator.
+- Photos of the hub board ("pi-topCEED hub mk1"): [whole board](images/hub-mk1/whole-board.jpg), [power section](images/hub-mk1/power-section.jpg), [U200 ATtiny24A](images/hub-mk1/u200-attiny24a.jpg), [U301 54332](images/hub-mk1/u301-tps54332.jpg), [U4 STDP2600](images/hub-mk1/u4-stdp2600.jpg), [U3 25P20](images/hub-mk1/u3-25p20.jpg).
 - The 5 V output is presumably set by a fixed resistor divider; there is no trim pot. 5.04 V is already correct, so there is no reason to change it.
 - For a Pi 5: 3.5 A is the converter chip's maximum, and it is shared with the rest of the hub.
