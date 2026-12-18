@@ -34,7 +34,8 @@ Raspberry Pi 3B, a pi-topSPEAKER v1 and a pi-topPROTO.
   audio. That is why the EDID override exists.
   The codec's channel select (P0 R63) is 0x95 L, 0xA5 R, 0xB5 mono mix. `ceed-hub-setup --speaker-mix mono` (0.2.4) uses the
   script's M line on any gate. It is opt-in, because a CEED may have no speaker, one, or two.
-- The stock PSU is 18 V 1 A, 5.5 mm, centre positive. A Pi 3B reports undervoltage on it.
+- The stock PSU is 18 V 1 A, 5.5 mm, centre positive. Undervoltage on the test Pi 3B came from the hub-to-Pi
+  connectors, not the supply: reseating them cleared it (see research notes). The hub's 5 V regulator is a TPS54332 (3.5 A max).
 
 ## Not yet done (good first tasks)
 - pi-topSPEAKER v2 (I2S / HiFiBerry DAC overlay), pi-topPULSE, and the pi-top v1 laptop battery (I2C 0x0B; see pi-topd `pthub_i2c.py`).
