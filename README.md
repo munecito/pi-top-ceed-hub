@@ -103,6 +103,7 @@ dpkg-buildpackage -us -uc -b
 - **Power supply:** the stock pi-topCEED supply is 18 V, 1 A, with a 5.5 mm centre-positive plug. If Raspberry Pi OS
   reports undervoltage, first power off, unplug, and reseat the cable between the hub and the Pi at both ends. On the test unit
   (Pi 3B) that cleared the warnings, while a higher-current 18 V supply alone did not.
+  The stock supply then ran a 5-minute full CPU load without undervoltage.
 - `docs/research-notes.md` has the full reverse-engineering and test log.
 
 ## Credits and getting help

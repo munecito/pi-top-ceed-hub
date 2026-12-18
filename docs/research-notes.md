@@ -119,10 +119,12 @@ Test: 60 s idle, 300 s of 4-core `stress-ng`, 60 s cool-down on the Pi 3B, sampl
 | 12-17 14:46 | 18 V 1 A | 229/300 | 704 MHz | not measured (PROTO 3.3 V pin stayed >= 3.33 V) |
 | 12-17 15:19 | 18 V 3.5 A | 183/300 | 796 MHz | 4.74-4.88 V (4.95 V) |
 | 12-18 07:41, connectors reseated | 18 V 3.5 A | **0/300** | 1169 MHz | 4.86-4.89 V (4.98 V) |
+| 12-18 08:45, connectors reseated | 18 V 1 A (stock) | **0/300** | 1164 MHz | 4.87-4.89 V (4.99 V) |
 
 - The barrel input held 18.17-18.24 V on both supplies, and the hub's 5 V held at the PROTO header. **Neither the supply nor the hub's regulator was the cause.** The loss is between the hub and the Pi.
-- Reseating the cable at the hub and the 40-pin connector at the Pi cleared the undervoltage. Contact resistance is the likely cause. The 1 A supply has not been retested since the reseat.
-- The last run reached 80 C after about 4.5 minutes, and then the Pi limited its clock because of heat (flags 0x20002), not voltage.
+- Reseating the cable at the hub and the 40-pin connector at the Pi cleared the undervoltage. Contact resistance is the likely cause. The stock 1 A supply then passed the same test, so it is enough for this Pi 3B under full CPU load (no heavy USB load was tested).
+- Measured at the USB port from + to -, the Pi had 4.98 V at idle, so the ground-side loss at idle was about 10 mV. It was not measured under load.
+- Both runs after the reseat reached about 80 C near the end of the load phase, and then the Pi limited its clock because of heat (flags 0x20002), not voltage.
 - Parts, read from the markings: U200 ATtiny24A (microcontroller, presumably the SPI hub controller); U4 STDP2600 (HDMI to DisplayPort, for the panel); U3 ST 25P20 (2 Mbit SPI flash, probably U4's firmware); U301 marked 54332, which matches the TI TPS54332 (28 V, 3.5 A buck converter, 0.8 V reference), with 33 uH inductor L300: the main 5 V regulator.
 - The 5 V output is presumably set by a fixed resistor divider; there is no trim pot. 5.04 V is already correct, so there is no reason to change it.
 - For a Pi 5: 3.5 A is the converter chip's maximum, and it is shared with the rest of the hub.
