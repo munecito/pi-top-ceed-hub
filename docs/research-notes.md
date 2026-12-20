@@ -135,7 +135,7 @@ Decision: try powering the Pi 5 from the hub through the 40-pin connector first,
 - Powering the Pi directly from the wall supply would bypass the hub's power-off, so it is not the first choice.
 - The hub's USB-A port probably shares the 5 V regulator (not confirmed), so it is unlikely to offer more current. A forum user (DesH, pi-top v1 laptop) reports a Pi 5/CM5 running from that port with a short USB-C cable.
 - The 18 V supply's 3.5 A rating is not the 5 V limit. The limit is the hub's TPS54332 (3.5 A, 17.5 W chip maximum; the board's inductor and cooling may allow less).
-- Budget, **estimated, not measured**: display and backlight 3-5 W. If all of it runs from the 5 V rail, about 2.5-2.9 A is left for the Pi and everything else. If the backlight runs from 18 V, more is left. Which rail feeds it is unknown.
+- Budget, **estimated, not measured**: display and backlight 3-5 W. If all of it runs from the 5 V rail, about 2.5-2.9 A is left for the Pi and everything else. If the backlight runs from 18 V, more is left. pi-top's chief engineer says the display runs from 18 V (see the forum reports below), which would leave most of the 3.5 A.
 - Comparison: the user's other Pi 5 project (Pi 5 plus a Seeed mic array, servos and audio powered separately) runs from a 5 V 2 A supply over USB-C with no problems noticed.
 
 Warnings on a Pi 5:
@@ -159,3 +159,6 @@ Fallbacks: new crimped terminals and heavier wire for both 5 V and ground (the P
 Forum reports on a Pi 5 with the v1 hub (read 2026-12-20, not verified by us):
 - https://forums.raspberrypi.com/viewtopic.php?t=363187 (January 2024): a user moved the 40-pin and HDMI cables from a Pi 3B+ to a loose Pi 5, on the stock 18 V 1 A supply. It booted "albeit with a power supply warning" and completed a build of 1 min 48 s "without any apparent thermal or power collapse". This suggests power through the 40-pin cable, but the post doesn't say so. No voltages, and the type of warning isn't given.
 - https://forum.pi-top.com/t/2700: one user (Dani) says a Pi 5 did not work directly on the hub's GPIO, and runs the hub from a Pico instead. Another (DesH) reports brightness control over SPI working on a Pi 5/CM5.
+- https://forum.pi-top.com/t/748 (April 2021): duwudi (forum title: pi-top Co-Founder & Chief Engineer) says the CEED's main display "is powered directly from the 18V power supply" and that "there is 3.5A available from the 5V DC-DC converter on the hub". If right, the display does not use up the 5 V budget above, and most of the 3.5 A is available to the Pi and accessories. Not confirmed on our board.
+- Same thread: a Pirate Audio display on the pi-topPROTO made the CEED's backlight go to zero. It was blamed on power, but that board is understood to use SPI0 CE1 (GPIO 7) for its screen, the same chip select as the hub, so the hub probably took the screen data as commands. Don't fit accessories that use SPI0 CE1: stray bytes could also set the shutdown bit.
+- https://forum.pi-top.com/t/1143 (January 2022): a Pi 4 on 32-bit Bullseye gave a distorted CEED picture until 1366x768 was set by hand. Check this in Pi 4 and Pi 5 tests.
