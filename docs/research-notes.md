@@ -155,3 +155,7 @@ Step 2, with the Pi 5:
 - Cooling is needed: the Pi 3B reached about 80 C in the load test.
 
 Fallbacks: new crimped terminals and heavier wire for both 5 V and ground (the Pi 3B's loss was probably in the contacts), or a cap on the Pi 5's CPU clock.
+
+Forum reports on a Pi 5 with the v1 hub (read 2026-12-20, not verified by us):
+- https://forums.raspberrypi.com/viewtopic.php?t=363187 (January 2024): a user moved the 40-pin and HDMI cables from a Pi 3B+ to a loose Pi 5, on the stock 18 V 1 A supply. It booted "albeit with a power supply warning" and completed a build of 1 min 48 s "without any apparent thermal or power collapse". This suggests power through the 40-pin cable, but the post doesn't say so. No voltages, and the type of warning isn't given.
+- https://forum.pi-top.com/t/2700: one user (Dani) says a Pi 5 did not work directly on the hub's GPIO, and runs the hub from a Pico instead. Another (DesH) reports brightness control over SPI working on a Pi 5/CM5.
