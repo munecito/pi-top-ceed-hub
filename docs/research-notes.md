@@ -129,3 +129,29 @@ Test: 60 s idle, 300 s of 4-core `stress-ng`, 60 s cool-down on the Pi 3B, sampl
 - Photos of the hub board ("pi-topCEED hub mk1"): [whole board](images/hub-mk1/whole-board.jpg), [power section](images/hub-mk1/power-section.jpg), [U200 ATtiny24A](images/hub-mk1/u200-attiny24a.jpg), [U301 54332](images/hub-mk1/u301-tps54332.jpg), [U4 STDP2600](images/hub-mk1/u4-stdp2600.jpg), [U3 25P20](images/hub-mk1/u3-25p20.jpg).
 - The 5 V output is presumably set by a fixed resistor divider; there is no trim pot. 5.04 V is already correct, so there is no reason to change it.
 - For a Pi 5: 3.5 A is the converter chip's maximum, and it is shared with the rest of the hub.
+
+## Pi 5 power plan (2026-12-20, not yet tested)
+Decision: try powering the Pi 5 from the hub through the 40-pin connector first, with the 18 V 3.5 A supply.
+- Powering the Pi directly from the wall supply would bypass the hub's power-off, so it is not the first choice.
+- The hub's USB-A port probably shares the 5 V regulator (not confirmed), so it is unlikely to offer more current. A forum user (DesH, pi-top v1 laptop) reports a Pi 5/CM5 running from that port with a short USB-C cable.
+- The 18 V supply's 3.5 A rating is not the 5 V limit. The limit is the hub's TPS54332 (3.5 A, 17.5 W chip maximum; the board's inductor and cooling may allow less).
+- Budget, **estimated, not measured**: display and backlight 3-5 W. If all of it runs from the 5 V rail, about 2.5-2.9 A is left for the Pi and everything else. If the backlight runs from 18 V, more is left. Which rail feeds it is unknown.
+- Comparison: the user's other Pi 5 project (Pi 5 plus a Seeed mic array, servos and audio powered separately) runs from a 5 V 2 A supply over USB-C with no problems noticed.
+
+Warnings on a Pi 5:
+- "Not capable of supplying 5 A": likely on 40-pin power, because there is no USB PD negotiation. Harmless in itself. `PSU_MAX_CURRENT=3000` in the EEPROM config skips the negotiation and assumes a 3 A supply; the desktop message may need turning off separately. Avoid `PSU_MAX_CURRENT=5000` and `usb_max_current_enable=1`: they raise the USB limit from 600 mA to 1.6 A, which the hub may not be able to spare.
+- Low voltage: a real sag. Fix the cause, don't hide it.
+
+Step 1, with the Pi 3B: measure the backlight's power.
+- Put a meter (10 A DC range) in series with the 18 V input. Idea: a short adapter lead, 5.5 mm barrel socket to barrel plug, with the positive wire broken out for the meter. Keep centre positive. The hub's jack takes a 5.5 x 2.1 mm plug; the 18 V 3.5 A supply has a 5.5 x 2.5 mm plug and is used with an adapter.
+- With the Pi idle, note the current at brightness 10, at brightness 1, and blanked (`ceed-hub blank` / `unblank`). Difference x 18 V = backlight power at the input.
+- Connect and disconnect the meter only with the power off, and don't short the 18 V.
+
+Step 2, with the Pi 5:
+- Reseat the hub cable and the 40-pin connector. Use the 18 V 3.5 A supply and leave the Pi's USB-C port empty. **Never connect both power sources**; 40-pin power bypasses the Pi's USB-C input.
+- Start with no USB devices. Log `vcgencmd pmic_read_adc EXT5V_V` and `vcgencmd get_throttled` at idle, then under gradually increasing CPU load.
+- Stop if the voltage nears 4.75 V, an undervoltage flag appears, or the regulator or connectors get hot.
+- If it passes, add the speaker and USB devices one at a time.
+- Cooling is needed: the Pi 3B reached about 80 C in the load test.
+
+Fallbacks: new crimped terminals and heavier wire for both 5 V and ground (the Pi 3B's loss was probably in the contacts), or a cap on the Pi 5's CPU clock.
