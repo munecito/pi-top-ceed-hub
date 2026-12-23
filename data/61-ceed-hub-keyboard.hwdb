@@ -1,0 +1,6 @@
+# ceed-hub: original pi-top laptop keyboard (SINO WEALTH 258a:6a88).
+# Its brightness keys send F20 and F21. Translate them to the standard keys.
+# "e0,1,4,11,14," selects the keyboard itself, not its mouse and media-key parts.
+evdev:input:b0003v258Ap6A88e*-e0,1,4,11,14,*
+ KEYBOARD_KEY_7006f=brightnessdown
+ KEYBOARD_KEY_70070=brightnessup
