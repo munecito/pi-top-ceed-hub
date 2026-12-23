@@ -26,7 +26,8 @@ This package brings the hardware back to full function with a small, self-contai
 | Hub cuts power at the end of a shutdown | ✅ |
 | pi-topSPEAKER v1 (green PCB) through HDMI audio | ✅ set up automatically at boot |
 | pi-topPROTO | ✅ passive board, needs no software |
-| pi-topSPEAKER v2, pi-topPULSE | ❌ not yet |
+| pi-topSPEAKER v2 (I2S) | ✅ `sudo ceed-hub-setup --speaker v2` (tested on a Raspberry Pi 4) |
+| pi-topPULSE | ❌ not yet |
 | Original pi-top v1 laptop battery | ❌ not yet (the CEED has no battery) |
 
 Tested on a Raspberry Pi 3B in a pi-topCEED, including clean installs on fresh Raspberry Pi OS images.
@@ -78,6 +79,17 @@ sudo ceed-hub-setup --speaker-mix auto   # back to the default: each speaker pla
 
 The setting is stored in `/etc/default/ceed-hub`. It uses the speaker's own mono-mix mode, so it works everywhere,
 including the console and the login screen.
+
+### pi-topSPEAKER v2
+
+The v2 speaker uses I2S instead of HDMI audio. Enable it once, then reboot:
+
+```sh
+sudo ceed-hub-setup --speaker v2         # adds dtoverlay=hifiberry-dac to config.txt
+sudo ceed-hub-setup --speaker v1         # removes it again
+```
+
+It then becomes the default sound output.
 
 ## How it works
 

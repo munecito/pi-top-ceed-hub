@@ -2,11 +2,15 @@
 """ceed-hub-setup: configure Raspberry Pi OS for the pi-top v1 hub (pi-topCEED).
 
   ceed-hub-setup [--enable]   enable SPI/I2C and install the HDMI-audio EDID override
-  ceed-hub-setup --remove     remove the EDID override (SPI/I2C are left enabled)
+  ceed-hub-setup --remove     remove the EDID override and the pi-topSPEAKER v2
+                              overlay (SPI/I2C are left enabled)
   ceed-hub-setup --status     show what is configured
   ceed-hub-setup --speaker-mix mono|auto
                               mono: each pi-topSPEAKER v1 plays both channels mixed
                               auto: each plays the channel it is set to (default)
+  ceed-hub-setup --speaker v2|v1
+                              v2: enable the pi-topSPEAKER v2 (I2S) and prefer it
+                              v1: turn that off again (default)
 
 Why the EDID override: the hub passes on the panel's EDID, which has no CTA-861
 extension, so the KMS driver (vc4) treats the panel as a DVI sink and sends no
@@ -35,6 +39,7 @@ SAVED_EDID = STATE_DIR + "/panel-edid.bin"
 PARAM = "drm.edid_firmware"
 DEFAULTS = "/etc/default/ceed-hub"
 SPEAKER_UNIT = "ceed-hub-speaker.service"
+SPEAKER_V2 = ("hifiberry-dac", "pi-topSPEAKER v2")  # (overlay, label in config.txt)
 
 changed = []
 
@@ -164,6 +169,32 @@ def enable_interfaces():
     changed.append("I2C and SPI enabled in config.txt")
 
 
+def has_overlay(text, overlay):
+    return bool(re.search(r"^[ \t]*dtoverlay=" + re.escape(overlay) + r"[ \t]*(,.*)?$", text, re.M))
+
+
+def set_overlay(overlay, label, on):
+    """Add or remove a dtoverlay line. Only lines added here are ever removed."""
+    text = read(CONFIG_TXT)
+    ours = "# ceed-hub: %s\ndtoverlay=%s\n" % (label, overlay)
+    if on:
+        if has_overlay(text, overlay):
+            return
+        new = text.rstrip("\n") + "\n\n[all]\n" + ours
+    else:
+        block = "\n[all]\n" + ours
+        # Keep [all] if other lines follow it: they may depend on it.
+        new = text[:-len(block)] if text.endswith(block) else text.replace(ours, "")
+        if has_overlay(new, overlay):
+            say("config.txt has a dtoverlay=%s line that ceed-hub did not add: remove it by hand" % overlay)
+        if new == text:
+            return
+    if not os.path.exists(CONFIG_TXT + ".ceed-hub.bak"):
+        shutil.copy2(CONFIG_TXT, CONFIG_TXT + ".ceed-hub.bak")
+    write(CONFIG_TXT, new)
+    changed.append("%s %s in config.txt" % (label, "enabled" if on else "disabled"))
+
+
 def update_initramfs():
     if shutil.which("update-initramfs"):
         say("updating initramfs")
@@ -217,6 +248,7 @@ def remove():
         set_cmdline_param(None)
     if changed:
         update_initramfs()
+    set_overlay(*SPEAKER_V2, on=False)
 
 
 def status():
@@ -228,6 +260,7 @@ def status():
     m = re.search(PARAM + r"=(\S+)", cmd)
     print("kernel parameter: %s" % (m.group(1) if m else "not set"))
     print("speaker mix:      %s" % get_speaker_mix())
+    print("speaker v2:       %s" % has_overlay(cfg, SPEAKER_V2[0]))
     for name, path in connected_hdmi():
         live = read(path + "/edid", "rb")
         print("%s EDID:     %d bytes, %s" % (name, len(live),
@@ -253,6 +286,10 @@ def main(argv):
         return
     if action == "--enable":
         enable()
+    elif action == "--speaker":
+        if argv[1:] not in (["v1"], ["v2"]):
+            sys.exit("ceed-hub-setup: --speaker takes v1 or v2")
+        set_overlay(*SPEAKER_V2, on=argv[1] == "v2")
     elif action == "--remove":
         remove()
     else:
