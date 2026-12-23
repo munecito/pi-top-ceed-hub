@@ -29,6 +29,8 @@ Raspberry Pi 3B, a pi-topSPEAKER v1 and a pi-topPROTO.
   The daemon blanks the screen when it is stopped during a poweroff or halt (not a reboot), to hide the shutdown console text.
 - Power button: only a long press (~3 s) sets the shutdown bit. Sending a frame with the shutdown bit set makes the hub cut power,
   so this is done only from the systemd-shutdown hook, after the filesystems are read-only.
+- Original pi-top laptop keyboard: USB 258a:6a88. Its brightness keys send F20 (scan code 0x7006f, down) and F21 (0x70070, up).
+  `data/61-ceed-hub-keyboard.hwdb` translates them to the standard brightness keys.
 - pi-topSPEAKER v1: an I2C gate at 0x71/0x72/0x73 (L/R/M) on register 0x00, and a TI codec at 0x18. Audio comes from the hub's
   extraction of the HDMI audio stream. The CEED panel EDID (BOE NT14N41, 1366x768) has no CTA extension, so KMS sends no
   audio. That is why the EDID override exists.

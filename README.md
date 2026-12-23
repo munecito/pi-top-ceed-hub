@@ -20,6 +20,7 @@ This package brings the hardware back to full function with a small, self-contai
 |---|---|
 | Screen brightness (0–10) and blanking | ✅ `ceed-hub brightness 6`, `ceed-hub blank` / `unblank` |
 | Keyboard brightness keys (any keyboard, including Bluetooth) | ✅ handled by the service, so they work on the desktop, the console and the login screen |
+| Original pi-top laptop's own brightness keys | ✅ they send F20/F21, which a udev rule translates |
 | **Screen Brightness** app (Preferences menu) | ✅ |
 | Keyboard volume / mute keys and the taskbar volume control | ✅ Raspberry Pi OS's own controls, which work once HDMI is the default output |
 | Power button (hold ~3 s) → clean shutdown | ✅ |
