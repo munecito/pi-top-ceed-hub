@@ -16,7 +16,7 @@ Raspberry Pi 3B, a pi-topSPEAKER v1 and a pi-topPROTO.
 - `src/ceed_hub_brightness.py`: the GTK "Screen Brightness" app (desktop entry in `data/`).
 - `src/ceed_hub_setup.py`: `ceed-hub-setup`. Enables SPI/I2C, builds and installs the EDID override, and edits cmdline.txt and the initramfs.
 - `src/pt_speaker_v1_init.py`: pi-topSPEAKER v1 codec init. It replays `data/pt-speaker-v1.cfg` (pi-top's register script).
-- `data/`: shell wrappers, the systemd-shutdown hook, the initramfs hook, and the WirePlumber rule that prefers HDMI.
+- `data/`: shell wrappers, the systemd-shutdown hook, the initramfs hook, and the WirePlumber rules that prefer HDMI, or the pi-topSPEAKER v2 when it is enabled.
 - `debian/`: debhelper packaging. The systemd units are `debian/ceed-hub.service` and `debian/ceed-hub.ceed-hub-speaker.service`.
 - `docs/research-notes.md`: the full reverse-engineering and test log. **Read this first** for hardware facts.
 - `docs/samples/`: the test unit's panel EDID, original and with the audio extension added.
@@ -38,11 +38,15 @@ Raspberry Pi 3B, a pi-topSPEAKER v1 and a pi-topPROTO.
   audio. That is why the EDID override exists.
   The codec's channel select (P0 R63) is 0x95 L, 0xA5 R, 0xB5 mono mix. `ceed-hub-setup --speaker-mix mono` (0.2.4) uses the
   script's M line on any gate. It is opt-in, because a CEED may have no speaker, one, or two.
+- pi-topSPEAKER v2: I2S through `dtoverlay=hifiberry-dac`, with no I2C set-up. Tested on a v1 hub in the original pi-top laptop with a Pi 4.
+  It answers at I2C 0x43 (pi-top's SDK uses the same address), so `ceed-hub-setup` enables it when a read there works and no v1
+  speaker is found. 0x43 is a common address and the overlay uses the I2S GPIO pins, so `--speaker v1|v2` overrides this and is
+  remembered in `/etc/default/ceed-hub`. The logic test is `tests/test_speaker_setup.py`.
 - The stock PSU is 18 V 1 A, 5.5 mm, centre positive. Undervoltage on the test Pi 3B came from the hub-to-Pi
   connectors, not the supply: reseating them cleared it (see research notes). The hub's 5 V regulator is a TPS54332 (3.5 A max).
 
 ## Not yet done (good first tasks)
-- pi-topSPEAKER v2 (I2S / HiFiBerry DAC overlay), pi-topPULSE, and the pi-top v1 laptop battery (I2C 0x0B; see pi-topd `pthub_i2c.py`).
+- pi-topPULSE, and the pi-top v1 laptop battery (I2C 0x0B; see pi-topd `pthub_i2c.py`).
 - Raspberry Pi 4 and Pi 5 testing: micro-HDMI cabling, power budget, connector naming (HDMI-A-1 vs HDMI-A-2).
 - An ID-frame handshake at cold start, and optional labwc shortcuts for keyboards without brightness keys.
 - Note: volume keys are handled by Raspberry Pi OS (labwc → `wfpanelctl volumepulse`). Changing the volume while muted unmutes first; this is volumepulse behaviour, not a bug.

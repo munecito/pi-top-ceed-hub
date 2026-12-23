@@ -5,6 +5,7 @@ data/pt-speaker-v1.cfg usr/lib/ceed-hub/
 data/ceed-hub usr/bin/
 data/ceed-hub-setup usr/sbin/
 data/51-ceed-hub-hdmi.conf usr/share/wireplumber/wireplumber.conf.d/
+data/52-ceed-hub-speaker-v2.conf usr/share/wireplumber/wireplumber.conf.d/
 src/ceed_hub_brightness.py usr/lib/ceed-hub/
 data/ceed-hub-brightness.desktop usr/share/applications/
 data/61-ceed-hub-keyboard.hwdb usr/lib/udev/hwdb.d/

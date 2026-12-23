@@ -2,11 +2,17 @@
 """ceed-hub-setup: configure Raspberry Pi OS for the pi-top v1 hub (pi-topCEED).
 
   ceed-hub-setup [--enable]   enable SPI/I2C and install the HDMI-audio EDID override
-  ceed-hub-setup --remove     remove the EDID override (SPI/I2C are left enabled)
+  ceed-hub-setup --remove     remove the EDID override and the pi-topSPEAKER v2
+                              overlay (SPI/I2C are left enabled)
   ceed-hub-setup --status     show what is configured
   ceed-hub-setup --speaker-mix mono|auto
                               mono: each pi-topSPEAKER v1 plays both channels mixed
                               auto: each plays the channel it is set to (default)
+  ceed-hub-setup --speaker auto|v2|v1
+                              auto: enable the pi-topSPEAKER v2 (I2S) if it is
+                              found (default; --enable does this too)
+                              v2: enable it without looking for it
+                              v1: turn it off, and don't look for it again
 
 Why the EDID override: the hub passes on the panel's EDID, which has no CTA-861
 extension, so the KMS driver (vc4) treats the panel as a DVI sink and sends no
@@ -24,6 +30,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 
 BOOT = "/boot/firmware"
 CONFIG_TXT = BOOT + "/config.txt"
@@ -35,8 +42,13 @@ SAVED_EDID = STATE_DIR + "/panel-edid.bin"
 PARAM = "drm.edid_firmware"
 DEFAULTS = "/etc/default/ceed-hub"
 SPEAKER_UNIT = "ceed-hub-speaker.service"
+SPEAKER_V2 = ("hifiberry-dac", "pi-topSPEAKER v2")  # (overlay, label in config.txt)
+I2C_BUS = 1
+SPEAKER_V1_ADDRS = (0x71, 0x72, 0x73)
+SPEAKER_V2_ADDR = 0x43  # from pi-top's SDK, pitop/common/common_ids.py
 
-changed = []
+changed = []  # needs a reboot
+saved = []    # takes effect without one
 
 
 def say(msg):
@@ -164,6 +176,32 @@ def enable_interfaces():
     changed.append("I2C and SPI enabled in config.txt")
 
 
+def has_overlay(text, overlay):
+    return bool(re.search(r"^[ \t]*dtoverlay=" + re.escape(overlay) + r"[ \t]*(,.*)?$", text, re.M))
+
+
+def set_overlay(overlay, label, on):
+    """Add or remove a dtoverlay line. Only lines added here are ever removed."""
+    text = read(CONFIG_TXT)
+    ours = "# ceed-hub: %s\ndtoverlay=%s\n" % (label, overlay)
+    if on:
+        if has_overlay(text, overlay):
+            return
+        new = text.rstrip("\n") + "\n\n[all]\n" + ours
+    else:
+        block = "\n[all]\n" + ours
+        # Keep [all] if other lines follow it: they may depend on it.
+        new = text[:-len(block)] if text.endswith(block) else text.replace(ours, "")
+        if has_overlay(new, overlay):
+            say("config.txt has a dtoverlay=%s line that ceed-hub did not add: remove it by hand" % overlay)
+        if new == text:
+            return
+    if not os.path.exists(CONFIG_TXT + ".ceed-hub.bak"):
+        shutil.copy2(CONFIG_TXT, CONFIG_TXT + ".ceed-hub.bak")
+    write(CONFIG_TXT, new)
+    changed.append("%s %s in config.txt" % (label, "enabled" if on else "disabled"))
+
+
 def update_initramfs():
     if shutil.which("update-initramfs"):
         say("updating initramfs")
@@ -171,26 +209,83 @@ def update_initramfs():
                        stdout=subprocess.DEVNULL)
 
 
-# ---------------------------------------------------------------- speaker mix
+# ---------------------------------------------------------------- options
 
-def get_speaker_mix():
-    m = re.search(r"^\s*SPEAKER_MIX=\"?(\w+)", read(DEFAULTS), re.M) if os.path.exists(DEFAULTS) else None
+def get_option(name):
+    m = re.search(r"^\s*" + name + r"=\"?(\w+)", read(DEFAULTS), re.M) if os.path.exists(DEFAULTS) else None
     return m.group(1).lower() if m else "auto"
 
+
+def set_option(name, value):
+    """Save an option in DEFAULTS. "auto" is the default, so it is not written."""
+    lines = read(DEFAULTS).splitlines() if os.path.exists(DEFAULTS) else [
+        "# ceed-hub options (see ceed-hub-setup --help)"]
+    lines = [l for l in lines if not re.match(r"\s*" + name + "=", l)]
+    if value != "auto":
+        lines.append("%s=%s" % (name, value))
+    if any(l.strip() and not l.lstrip().startswith("#") for l in lines):
+        write(DEFAULTS, "\n".join(lines) + "\n")
+    elif os.path.exists(DEFAULTS):
+        os.remove(DEFAULTS)
+
+
+# ---------------------------------------------------------------- speaker version
+
+def detect_speaker():
+    """Return "v1", "v2" or None. Only reads from the I2C bus.
+
+    0x43 is a common address, so a v1 speaker wins over it. A device that a
+    kernel driver already uses can't be read here, so it is never taken for one.
+    """
+    device = "/dev/i2c-%d" % I2C_BUS
+    for _ in range(10):  # it may have been enabled a moment ago
+        if os.path.exists(device):
+            break
+        time.sleep(0.2)
+    try:
+        from smbus2 import SMBus
+        with SMBus(I2C_BUS) as bus:
+            def answers(addr):
+                for _ in range(3):
+                    try:
+                        bus.read_byte(addr)
+                        return True
+                    except OSError:
+                        time.sleep(0.05)
+                return False
+            if any(answers(a) for a in SPEAKER_V1_ADDRS):
+                return "v1"
+            return "v2" if answers(SPEAKER_V2_ADDR) else None
+    except (ImportError, OSError) as e:
+        say("could not look for a speaker: %s" % e)
+        return None
+
+
+def apply_speaker():
+    """Apply the saved choice. Not finding a v2 speaker never turns it off."""
+    choice = get_option("SPEAKER")
+    if choice != "auto":
+        set_overlay(*SPEAKER_V2, on=choice == "v2")
+    elif not has_overlay(read(CONFIG_TXT), SPEAKER_V2[0]) and detect_speaker() == "v2":
+        say("pi-topSPEAKER v2 found at I2C 0x%02x. If that is another device, run: "
+            "sudo ceed-hub-setup --speaker v1" % SPEAKER_V2_ADDR)
+        set_overlay(*SPEAKER_V2, on=True)
+
+
+def set_speaker(choice):
+    if get_option("SPEAKER") != choice:
+        set_option("SPEAKER", choice)
+        saved.append("speaker choice set to " + choice)
+    apply_speaker()
+
+
+# ---------------------------------------------------------------- speaker mix
 
 def set_speaker_mix(mix):
     if mix not in ("mono", "auto"):
         sys.exit("ceed-hub-setup: --speaker-mix takes mono or auto")
-    if get_speaker_mix() != mix:
-        lines = read(DEFAULTS).splitlines() if os.path.exists(DEFAULTS) else [
-            "# ceed-hub options (see ceed-hub-setup --help)"]
-        lines = [l for l in lines if not re.match(r"\s*SPEAKER_MIX=", l)]
-        if mix == "mono":
-            lines.append("SPEAKER_MIX=mono")
-        if any(l.strip() and not l.lstrip().startswith("#") for l in lines):
-            write(DEFAULTS, "\n".join(lines) + "\n")
-        elif os.path.exists(DEFAULTS):
-            os.remove(DEFAULTS)
+    if get_option("SPEAKER_MIX") != mix:
+        set_option("SPEAKER_MIX", mix)
         changed.append("speaker mix set to " + mix)
     # Re-run the speaker init now (the same codec script as at boot).
     r = subprocess.run(["systemctl", "restart", SPEAKER_UNIT], check=False)
@@ -207,6 +302,7 @@ def enable():
         set_cmdline_param(connector)
     if any("EDID" in c or "cmdline" in c for c in changed):
         update_initramfs()
+    apply_speaker()
 
 
 def remove():
@@ -217,6 +313,7 @@ def remove():
         set_cmdline_param(None)
     if changed:
         update_initramfs()
+    set_overlay(*SPEAKER_V2, on=False)
 
 
 def status():
@@ -227,7 +324,8 @@ def status():
     print("EDID override:    %s" % (FW_PATH if os.path.exists(FW_PATH) else "not installed"))
     m = re.search(PARAM + r"=(\S+)", cmd)
     print("kernel parameter: %s" % (m.group(1) if m else "not set"))
-    print("speaker mix:      %s" % get_speaker_mix())
+    print("speaker mix:      %s" % get_option("SPEAKER_MIX"))
+    print("speaker v2:       %s (choice: %s)" % (has_overlay(cfg, SPEAKER_V2[0]), get_option("SPEAKER")))
     for name, path in connected_hdmi():
         live = read(path + "/edid", "rb")
         print("%s EDID:     %d bytes, %s" % (name, len(live),
@@ -253,15 +351,19 @@ def main(argv):
         return
     if action == "--enable":
         enable()
+    elif action == "--speaker":
+        if argv[1:] not in (["auto"], ["v1"], ["v2"]):
+            sys.exit("ceed-hub-setup: --speaker takes auto, v1 or v2")
+        set_speaker(argv[1])
     elif action == "--remove":
         remove()
     else:
         sys.exit("ceed-hub-setup: unknown option " + action)
-    for c in changed:
+    for c in saved + changed:
         say(c)
     if changed:
         say("reboot to apply the changes")
-    else:
+    elif not saved:
         say("nothing to change")
 
 
