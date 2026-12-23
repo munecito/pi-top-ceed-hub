@@ -1,0 +1,3 @@
+battery/sbs-battery.c usr/src/ceed-hub-battery-6.18.65/
+battery/Makefile usr/src/ceed-hub-battery-6.18.65/
+src/battery_guard.py usr/lib/ceed-hub/

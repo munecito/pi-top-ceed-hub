@@ -16,6 +16,8 @@ Raspberry Pi 3B, a pi-topSPEAKER v1 and a pi-topPROTO.
 - `src/ceed_hub_brightness.py`: the GTK "Screen Brightness" app (desktop entry in `data/`).
 - `src/ceed_hub_setup.py`: `ceed-hub-setup`. Enables SPI/I2C, builds and installs the EDID override, and edits cmdline.txt and the initramfs.
 - `src/pt_speaker_v1_init.py`: pi-topSPEAKER v1 codec init. It replays `data/pt-speaker-v1.cfg` (pi-top's register script).
+- `src/battery_guard.py`: low-battery warnings and shutdown (package `ceed-hub-battery`). Its logic test is `tests/test_battery_guard.py`.
+- `battery/`: the kernel's `sbs-battery` driver (GPL, unmodified) and the overlay for the pi-top laptop battery, both for `ceed-hub-battery`.
 - `data/`: shell wrappers, the systemd-shutdown hook, the initramfs hook, and the WirePlumber rules that prefer HDMI, or the pi-topSPEAKER v2 when it is enabled.
 - `debian/`: debhelper packaging. The systemd units are `debian/ceed-hub.service` and `debian/ceed-hub.ceed-hub-speaker.service`.
 - `docs/research-notes.md`: the full reverse-engineering and test log. **Read this first** for hardware facts.
@@ -42,11 +44,20 @@ Raspberry Pi 3B, a pi-topSPEAKER v1 and a pi-topPROTO.
   It answers at I2C 0x43 (pi-top's SDK uses the same address), so `ceed-hub-setup` enables it when a read there works and no v1
   speaker is found. 0x43 is a common address and the overlay uses the I2S GPIO pins, so `--speaker v1|v2` overrides this and is
   remembered in `/etc/default/ceed-hub`. The logic test is `tests/test_speaker_setup.py`.
+- pi-top v1 laptop battery: a standard Smart Battery (SBS) at I2C 0x0B. It sometimes misses a request (error -121), so the
+  driver needs `sbs,i2c-retry-count`. With 10 retries, 60 of 60 full reads worked.
+  pi-topd only read the battery. `sbs-battery` also writes: energy and charge reads switch the units bit (15) of BatteryMode
+  (0x03) and restore it. Traced on the test laptop: 35 writes in 25 s from `wf-panel-pi`, 12 for one read of `uevent`, all to 0x03. Capacity (%) and status reads, all that `battery_guard.py` uses, don't write. Don't change the overlay's
+  `compatible` to a TI part or add `sbs,disable-charger-broadcasts`: both add more writes.
+- UPower was not installed on the Trixie test laptop, and the panel's battery icon reads `/sys/class/power_supply` directly. After `apt install upower`
+  the service is disabled and didn't run after a reboot; after `systemctl enable upower` it did. When running, it reads this battery well and its critical action is PowerOff (sleep isn't
+  available) at 2%, a backstop below the guard's 5%. That power-off itself has not been tested.
 - The stock PSU is 18 V 1 A, 5.5 mm, centre positive. Undervoltage on the test Pi 3B came from the hub-to-Pi
   connectors, not the supply: reseating them cleared it (see research notes). The hub's 5 V regulator is a TPS54332 (3.5 A max).
 
 ## Not yet done (good first tasks)
-- pi-topPULSE, and the pi-top v1 laptop battery (I2C 0x0B; see pi-topd `pthub_i2c.py`).
+- pi-topPULSE.
+- The low-battery shutdown is experimental: it has only been tested with a simulated battery, not a really empty one.
 - Raspberry Pi 4 and Pi 5 testing: micro-HDMI cabling, power budget, connector naming (HDMI-A-1 vs HDMI-A-2).
 - An ID-frame handshake at cold start, and optional labwc shortcuts for keyboards without brightness keys.
 - Note: volume keys are handled by Raspberry Pi OS (labwc → `wfpanelctl volumepulse`). Changing the volume while muted unmutes first; this is volumepulse behaviour, not a bug.

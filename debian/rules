@@ -3,9 +3,11 @@
 	dh $@
 
 override_dh_installsystemd:
-	dh_installsystemd --name=ceed-hub
-	dh_installsystemd --name=ceed-hub-speaker
+	dh_installsystemd -pceed-hub --name=ceed-hub
+	dh_installsystemd -pceed-hub --name=ceed-hub-speaker
+	dh_installsystemd -pceed-hub-battery
 
 execute_after_dh_install:
 	install -D -m755 data/initramfs-hook debian/ceed-hub/usr/share/initramfs-tools/hooks/ceed-hub
 	install -D -m755 data/ceed-hub-poweroff debian/ceed-hub/usr/lib/systemd/system-shutdown/ceed-hub-poweroff
+	dtc -@ -I dts -O dtb -o debian/ceed-hub-battery/usr/lib/ceed-hub/pi-top-battery.dtbo battery/pi-top-battery-overlay.dts

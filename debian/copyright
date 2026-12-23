@@ -13,6 +13,16 @@ Comment: From https://github.com/pi-top/pi-topd pitopd/ptspeaker/setup.cfg.
  src/pt_speaker_v1_init.py follow pi-topd's pthub_spi.py, poweroff.py and
  ptspeaker.py.
 
+Files: battery/sbs-battery.c
+Copyright: 2010 NVIDIA Corporation
+License: GPL-2.0-or-later
+Comment: Unmodified from the Raspberry Pi kernel, branch rpi-6.18.y,
+ drivers/power/supply/sbs-battery.c. It is built as a separate kernel module.
+
+License: GPL-2.0-or-later
+ On Debian systems, the full text of the GNU General Public License, version 2,
+ is in /usr/share/common-licenses/GPL-2.
+
 License: Apache-2.0
  On Debian systems, the full text of the Apache License, Version 2.0 is in
  /usr/share/common-licenses/Apache-2.0.

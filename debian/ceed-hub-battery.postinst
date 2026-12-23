@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+    # A failure here must not break the install: the user can rerun it.
+    ceed-hub-setup --battery on || echo "ceed-hub-battery: setup failed, rerun 'sudo ceed-hub-setup --battery on'" >&2
+fi
+#DEBHELPER#
+exit 0

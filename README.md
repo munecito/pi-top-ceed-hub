@@ -29,7 +29,7 @@ This package brings the hardware back to full function with a small, self-contai
 | pi-topPROTO | ✅ passive board, needs no software |
 | pi-topSPEAKER v2 (I2S) | ✅ found and set up at install (tested on a Raspberry Pi 4) |
 | pi-topPULSE | ❌ not yet |
-| Original pi-top v1 laptop battery | ❌ not yet (the CEED has no battery) |
+| Original pi-top v1 laptop battery | ✅ with the extra `ceed-hub-battery` package (the CEED has no battery) |
 
 Tested on a Raspberry Pi 3B in a pi-topCEED, including clean installs on fresh Raspberry Pi OS images.
 Work on Raspberry Pi 5 support starts in early 2027. **Pi 4 owners:** we'd like your help testing then.
@@ -57,6 +57,29 @@ The installer runs `ceed-hub-setup`, which:
 
 Check the configuration with `sudo ceed-hub-setup --status`. `apt remove ceed-hub` removes the EDID override
 and leaves SPI and I2C enabled.
+
+### Original pi-top laptop: battery
+
+The laptop also needs the `ceed-hub-battery` package. It gives you the normal desktop battery icon, warnings
+at 15% and 10%, and a shutdown at 5% (experimental):
+
+```sh
+sudo apt install ./ceed-hub_<version>_all.deb ./ceed-hub-battery_<version>_all.deb
+sudo reboot
+```
+
+It builds the kernel's own `sbs-battery` driver with DKMS, because Raspberry Pi OS does not include it. This needs
+kernel 6.18 or newer.
+
+- **The low-battery shutdown is experimental.** It has been tested with a simulated battery, but not yet with one that
+  really runs down. Save your work when you see the warnings.
+- **UPower can act as a backstop.** When it is running, its default settings power off at 2%, below this package's 5%. Our Raspberry Pi
+  OS Trixie test laptop didn't have it, and installing it was not enough: it didn't start at boot. To install it and turn it on:
+  `sudo apt install upower && sudo systemctl enable --now upower`
+- **The driver writes to the battery.** To read the charge in mAh or mWh, it switches the units in the battery's BatteryMode
+  register and then puts them back. The desktop's battery icon causes this all the time: we counted 35 writes in 25 seconds.
+  This is standard Smart Battery behaviour, but pi-top's own software only ever read the battery. Reading the percentage, as the
+  low-battery check does, writes nothing.
 
 ## Use
 
@@ -145,5 +168,5 @@ Bug reports and pull requests are welcome through GitHub issues.
 
 ## License
 
-Apache-2.0. Parts are derived from pi-top's pi-topd. See `debian/copyright`.
+Apache-2.0, except `battery/sbs-battery.c`, which comes from the Linux kernel (GPL-2.0-or-later). Parts are derived from pi-top's pi-topd. See `debian/copyright`.
 This is not an official pi-top product.

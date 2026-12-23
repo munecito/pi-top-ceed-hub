@@ -1,6 +1,7 @@
 __pycache__/
 *.pyc
 debian/ceed-hub/
+debian/ceed-hub-battery/
 debian/.debhelper/
 debian/debhelper-build-stamp
 debian/files

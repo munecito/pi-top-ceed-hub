@@ -3,7 +3,7 @@ Section: misc
 Homepage: https://github.com/uChip/pi-top-ceed-hub
 Priority: optional
 Maintainer: uChip <4139830+uChip@users.noreply.github.com>
-Build-Depends: debhelper-compat (= 13)
+Build-Depends: debhelper-compat (= 13), dh-sequence-dkms, device-tree-compiler
 Standards-Version: 4.7.0
 Rules-Requires-Root: no
 
@@ -21,3 +21,14 @@ Description: support for the pi-top v1 hub (pi-topCEED) on current Raspberry Pi 
   - pi-topSPEAKER v1 set-up, and an EDID override so that the KMS driver
     sends the HDMI audio that the speaker uses
  Based on the hub protocol in pi-top's pi-topd (Apache-2.0).
+
+Package: ceed-hub-battery
+Architecture: all
+Depends: ceed-hub (= ${binary:Version}), python3, libglib2.0-bin, ${misc:Depends}
+Recommends: linux-headers-rpi-v8
+Description: battery support for the original pi-top laptop (v1 hub)
+ For the original pi-top laptop only: the pi-topCEED has no battery.
+ It provides:
+  - the Linux kernel's sbs-battery driver, built with DKMS because Raspberry
+    Pi OS does not include it, so the desktop shows its normal battery icon
+  - warnings at 15% and 10%, and a shutdown at 5% (experimental)
