@@ -170,3 +170,9 @@ Background: M0YGH reported that CEED sound sometimes failed after the first powe
 - The ELD showed 1 SAD (LPCM, 2 channels, 32/44.1/48 kHz), and the default PipeWire sink was "Built-in Audio Digital Stereo (HDMI)".
 - `speaker-test -c 2 -t sine -f 440 -l 1` was heard as one continuous tone of about 10 s (left and right, about 5 s each, both on the one speaker because of mono mix). **Pass.**
 - One cold start on one unit, so an intermittent fault can't be ruled out. The fixed EDID override means the Pi doesn't depend on what the panel reports at boot, which may be why it works. Waiting for M0YGH's results on their units.
+
+## Start-up shutdown request (2026-12-23, 0.2.5)
+- munecito (pi-top [1] laptop, Pi 4) saw one "hub shutdown request (1/2)" during start-up after switching on with the power button.
+- Reproduced on the CEED: switched on with a 4 s press. The daemon started at 27.8 s, and the hub's first state frame had the shutdown bit set. The next frame had it clear. So **the hub remembers a long press that switched it on and reports it once**, about 28 s later, long after the button was released.
+- Pre-0.2.5 code needed two requests in a row, so it survived this, but only because the hub reports it once.
+- 0.2.5: the daemon ignores shutdown requests until it has seen a frame with the bit clear ("power button ready"). Verified on the CEED: the request was logged as ignored, the button became ready on the next frame, and a 3 s long press afterwards still shut down, with the hub cutting power. Offline test: tests/test_hub_shutdown.py.

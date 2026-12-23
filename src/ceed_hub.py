@@ -101,6 +101,12 @@ class Hub:
                       "blanked": None, "shutdown_requests": 0, "bad_frames": 0}
         self._shutdown_count = 0
         self._shutdown_started = False
+        # The power button only counts once the hub has sent a frame with the
+        # shutdown bit clear. The hub remembers a long press that switched it on
+        # and reports it in its first frame, so the Pi could otherwise shut
+        # straight back down.
+        self._shutdown_armed = False
+        self._ignored_logged = False
         self._target = None  # (brightness, monotonic time) of the last request
         self._saved = load_brightness()
         self._restore = self._saved  # level to restore once the hub reports state
@@ -138,6 +144,15 @@ class Hub:
     def _handle_shutdown(self, requested):
         if not requested:
             self._shutdown_count = 0
+            if not self._shutdown_armed:
+                self._shutdown_armed = True
+                log.info("power button ready")
+            return
+        if not self._shutdown_armed:
+            if not self._ignored_logged:
+                self._ignored_logged = True
+                log.info("hub shutdown request ignored: left over from the press "
+                         "that switched on")
             return
         self._shutdown_count += 1
         self.state["shutdown_requests"] += 1

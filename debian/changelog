@@ -1,3 +1,14 @@
+ceed-hub (0.2.5) unstable; urgency=medium
+
+  * The power button only counts once the hub has reported it released.
+    The hub remembers a long press that switched it on, and reports it as a
+    shutdown request when the service starts, which could shut the Pi
+    straight back down. Reported by munecito on an original pi-top laptop.
+  * Original pi-top laptop: its own brightness keys (F20/F21) now work,
+    through a udev hwdb rule (PR #1, by munecito).
+
+ -- uChip <4139830+uChip@users.noreply.github.com>  Wed, 23 Dec 2026 09:50:06 -0700
+
 ceed-hub (0.2.4) unstable; urgency=medium
 
   * New option: `sudo ceed-hub-setup --speaker-mix mono` makes each
