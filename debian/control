@@ -31,4 +31,4 @@ Description: battery support for the original pi-top laptop (v1 hub)
  It provides:
   - the Linux kernel's sbs-battery driver, built with DKMS because Raspberry
     Pi OS does not include it, so the desktop shows its normal battery icon
-  - warnings at 15% and 10%, and a safe shutdown at 5%
+  - warnings at 15% and 10%, and a shutdown at 5% (experimental)

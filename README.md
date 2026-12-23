@@ -60,7 +60,7 @@ and leaves SPI and I2C enabled.
 ### Original pi-top laptop: battery
 
 The laptop also needs the `ceed-hub-battery` package. It gives you the normal desktop battery icon, warnings
-at 15% and 10%, and a safe shutdown at 5%:
+at 15% and 10%, and a shutdown at 5% (experimental):
 
 ```sh
 sudo apt install ./ceed-hub_<version>_all.deb ./ceed-hub-battery_<version>_all.deb
@@ -69,6 +69,16 @@ sudo reboot
 
 It builds the kernel's own `sbs-battery` driver with DKMS, because Raspberry Pi OS does not include it. This needs
 kernel 6.18 or newer.
+
+- **The low-battery shutdown is experimental.** It has been tested with a simulated battery, but not yet with one that
+  really runs down. Save your work when you see the warnings.
+- **UPower can act as a backstop.** When it is running, its default settings power off at 2%, below this package's 5%. Our Raspberry Pi
+  OS Trixie test laptop didn't have it, and installing it was not enough: it didn't start at boot. To install it and turn it on:
+  `sudo apt install upower && sudo systemctl enable --now upower`
+- **The driver writes to the battery.** To read the charge in mAh or mWh, it switches the units in the battery's BatteryMode
+  register and then puts them back. The desktop's battery icon causes this all the time: we counted 35 writes in 25 seconds.
+  This is standard Smart Battery behaviour, but pi-top's own software only ever read the battery. Reading the percentage, as the
+  low-battery check does, writes nothing.
 
 ## Use
 
