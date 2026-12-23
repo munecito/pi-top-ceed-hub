@@ -11,6 +11,8 @@
   ceed-hub-setup --speaker v2|v1
                               v2: enable the pi-topSPEAKER v2 (I2S) and prefer it
                               v1: turn that off again (default)
+  ceed-hub-setup --battery on|off
+                              pi-top laptop battery (run by the ceed-hub-battery package)
 
 Why the EDID override: the hub passes on the panel's EDID, which has no CTA-861
 extension, so the KMS driver (vc4) treats the panel as a DVI sink and sends no
@@ -40,6 +42,9 @@ PARAM = "drm.edid_firmware"
 DEFAULTS = "/etc/default/ceed-hub"
 SPEAKER_UNIT = "ceed-hub-speaker.service"
 SPEAKER_V2 = ("hifiberry-dac", "pi-topSPEAKER v2")  # (overlay, label in config.txt)
+BATTERY = ("pi-top-battery", "pi-top laptop battery")
+BATTERY_DTBO = "/usr/lib/ceed-hub/pi-top-battery.dtbo"
+OVERLAY_DIR = BOOT + "/overlays"
 
 changed = []
 
@@ -195,6 +200,23 @@ def set_overlay(overlay, label, on):
     changed.append("%s %s in config.txt" % (label, "enabled" if on else "disabled"))
 
 
+def set_battery(on):
+    target = "%s/%s.dtbo" % (OVERLAY_DIR, BATTERY[0])
+    if on:
+        if not os.path.exists(BATTERY_DTBO):
+            sys.exit("ceed-hub-setup: the ceed-hub-battery package is not installed")
+        new = read(BATTERY_DTBO, "rb")
+        if not os.path.exists(target) or read(target, "rb") != new:
+            write(target, new, "wb")
+            changed.append("battery overlay written to " + target)
+        set_overlay(*BATTERY, on=True)
+    else:
+        set_overlay(*BATTERY, on=False)
+        if os.path.exists(target) and not has_overlay(read(CONFIG_TXT), BATTERY[0]):
+            os.remove(target)
+            changed.append("battery overlay removed")
+
+
 def update_initramfs():
     if shutil.which("update-initramfs"):
         say("updating initramfs")
@@ -261,6 +283,7 @@ def status():
     print("kernel parameter: %s" % (m.group(1) if m else "not set"))
     print("speaker mix:      %s" % get_speaker_mix())
     print("speaker v2:       %s" % has_overlay(cfg, SPEAKER_V2[0]))
+    print("battery:          %s" % has_overlay(cfg, BATTERY[0]))
     for name, path in connected_hdmi():
         live = read(path + "/edid", "rb")
         print("%s EDID:     %d bytes, %s" % (name, len(live),
@@ -290,6 +313,10 @@ def main(argv):
         if argv[1:] not in (["v1"], ["v2"]):
             sys.exit("ceed-hub-setup: --speaker takes v1 or v2")
         set_overlay(*SPEAKER_V2, on=argv[1] == "v2")
+    elif action == "--battery":
+        if argv[1:] not in (["on"], ["off"]):
+            sys.exit("ceed-hub-setup: --battery takes on or off")
+        set_battery(argv[1] == "on")
     elif action == "--remove":
         remove()
     else:
