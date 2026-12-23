@@ -37,7 +37,9 @@ Raspberry Pi 3B, a pi-topSPEAKER v1 and a pi-topPROTO.
   The codec's channel select (P0 R63) is 0x95 L, 0xA5 R, 0xB5 mono mix. `ceed-hub-setup --speaker-mix mono` (0.2.4) uses the
   script's M line on any gate. It is opt-in, because a CEED may have no speaker, one, or two.
 - pi-topSPEAKER v2: I2S through `dtoverlay=hifiberry-dac`, with no I2C set-up. Tested on a v1 hub in the original pi-top laptop with a Pi 4.
-  It is opt-in (`ceed-hub-setup --speaker v2`), because the overlay uses the I2S GPIO pins and the speaker can't be detected.
+  It answers at I2C 0x43 (pi-top's SDK uses the same address), so `ceed-hub-setup` enables it when a read there works and no v1
+  speaker is found. 0x43 is a common address and the overlay uses the I2S GPIO pins, so `--speaker v1|v2` overrides this and is
+  remembered in `/etc/default/ceed-hub`. The logic test is `tests/test_speaker_setup.py`.
 - pi-top v1 laptop battery: a standard Smart Battery (SBS) at I2C 0x0B. It sometimes misses a request (error -121), so the
   driver needs `sbs,i2c-retry-count`. With 10 retries, 60 of 60 full reads worked.
 - The stock PSU is 18 V 1 A, 5.5 mm, centre positive. Undervoltage on the test Pi 3B came from the hub-to-Pi

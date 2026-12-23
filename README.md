@@ -26,7 +26,7 @@ This package brings the hardware back to full function with a small, self-contai
 | Hub cuts power at the end of a shutdown | ✅ |
 | pi-topSPEAKER v1 (green PCB) through HDMI audio | ✅ set up automatically at boot |
 | pi-topPROTO | ✅ passive board, needs no software |
-| pi-topSPEAKER v2 (I2S) | ✅ `sudo ceed-hub-setup --speaker v2` (tested on a Raspberry Pi 4) |
+| pi-topSPEAKER v2 (I2S) | ✅ found and set up at install (tested on a Raspberry Pi 4) |
 | pi-topPULSE | ❌ not yet |
 | Original pi-top v1 laptop battery | ✅ with the extra `ceed-hub-battery` package (the CEED has no battery) |
 
@@ -95,14 +95,16 @@ including the console and the login screen.
 
 ### pi-topSPEAKER v2
 
-The v2 speaker uses I2S instead of HDMI audio. Enable it once, then reboot:
+The v2 speaker uses I2S instead of HDMI audio. The installer looks for it at I2C address 0x43. If it is there, the installer adds
+`dtoverlay=hifiberry-dac` to config.txt, and after a reboot the speaker is the default sound output.
+
+Other boards can use the same address. If the installer gets it wrong, or you add the speaker later, choose yourself and reboot:
 
 ```sh
-sudo ceed-hub-setup --speaker v2         # adds dtoverlay=hifiberry-dac to config.txt
-sudo ceed-hub-setup --speaker v1         # removes it again
+sudo ceed-hub-setup --speaker auto       # look for the speaker again (the default)
+sudo ceed-hub-setup --speaker v2         # enable it without looking
+sudo ceed-hub-setup --speaker v1         # turn it off, and keep it off after updates
 ```
-
-It then becomes the default sound output.
 
 ## How it works
 
