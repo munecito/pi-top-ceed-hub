@@ -176,3 +176,9 @@ Background: M0YGH reported that CEED sound sometimes failed after the first powe
 - Reproduced on the CEED: switched on with a 4 s press. The daemon started at 27.8 s, and the hub's first state frame had the shutdown bit set. The next frame had it clear. So **the hub remembers a long press that switched it on and reports it once**, about 28 s later, long after the button was released.
 - Pre-0.2.5 code needed two requests in a row, so it survived this, but only because the hub reports it once.
 - 0.2.5: the daemon ignores shutdown requests until it has seen a frame with the bit clear ("power button ready"). Verified on the CEED: the request was logged as ignored, the button became ready on the next frame, and a 3 s long press afterwards still shut down, with the hub cutting power. Offline test: tests/test_hub_shutdown.py.
+
+## 0.2.6 on the CEED (2026-12-23)
+- Built on the CEED (both packages; `dh-dkms` and `device-tree-compiler` are now build dependencies). Only `ceed-hub` was installed: the CEED has no battery.
+- Speaker detection (PR #2) before install, read-only: 0x71 answered, 0x43 did not, so `detect_speaker()` returned v1. After install, config.txt was unchanged (no hifiberry-dac line) and /etc/default/ceed-hub kept only SPEAKER_MIX=mono.
+- After install: both services active, the v1 speaker re-initialised with mono mix, HDMI still the default sink. Brightness 1 and back to 8 seen on screen; the test tone heard.
+- Not tested by us: a v2 speaker on a CEED, ceed-hub-battery on a laptop (munecito tested it on a Pi 4), anything on a Pi 5.

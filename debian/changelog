@@ -1,3 +1,16 @@
+ceed-hub (0.2.6) unstable; urgency=medium
+
+  * pi-topSPEAKER v2 (I2S): found at I2C 0x43 and set up at install, with
+    `ceed-hub-setup --speaker auto|v1|v2` to override the choice. It then
+    becomes the default sound output. A v1 speaker always takes priority
+    (PR #2, by munecito).
+  * New package ceed-hub-battery, for the original pi-top laptop: the
+    kernel's sbs-battery driver built with DKMS, so the desktop shows its
+    battery icon, plus warnings at 15% and 10% and an experimental shutdown
+    at 5% (PR #3, by munecito).
+
+ -- uChip <4139830+uChip@users.noreply.github.com>  Wed, 23 Dec 2026 10:22:21 -0700
+
 ceed-hub (0.2.5) unstable; urgency=medium
 
   * The power button only counts once the hub has reported it released.
