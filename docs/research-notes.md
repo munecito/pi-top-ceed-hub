@@ -162,3 +162,11 @@ Forum reports on a Pi 5 with the v1 hub (read 2026-12-20, not verified by us):
 - https://forum.pi-top.com/t/748 (April 2021): duwudi (forum title: pi-top Co-Founder & Chief Engineer) says the CEED's main display "is powered directly from the 18V power supply" and that "there is 3.5A available from the 5V DC-DC converter on the hub". If right, the display does not use up the 5 V budget above, and most of the 3.5 A is available to the Pi and accessories. Not confirmed on our board.
 - Same thread: a Pirate Audio display on the pi-topPROTO made the CEED's backlight go to zero. It was blamed on power, but that board is understood to use SPI0 CE1 (GPIO 7) for its screen, the same chip select as the hub, so the hub probably took the screen data as commands. Don't fit accessories that use SPI0 CE1: stray bytes could also set the shutdown bit.
 - https://forum.pi-top.com/t/1143 (January 2022): a Pi 4 on 32-bit Bullseye gave a distorted CEED picture until 1366x768 was set by hand. Check this in Pi 4 and Pi 5 tests.
+
+## Sound after a cold start (2026-12-23)
+Background: M0YGH reported that CEED sound sometimes failed after the first power-on of the day, and came back after reseating the HDMI plug. Their OS version was not stated.
+- Test: the CEED (Pi 3B, ceed-hub 0.2.4, single v1 speaker on gate 0x71, mono mix on) was unplugged for over 24 hours, then powered on with the HDMI cable undisturbed. Checks were made over SSH before anything was touched.
+- At boot: the speaker set-up ran at 20.5 s ("initialised, mono mix"); ceed-hub started at 27.7 s, the hub sent ID frames, and brightness was restored to 8. No undervoltage (throttled=0x0).
+- The ELD showed 1 SAD (LPCM, 2 channels, 32/44.1/48 kHz), and the default PipeWire sink was "Built-in Audio Digital Stereo (HDMI)".
+- `speaker-test -c 2 -t sine -f 440 -l 1` was heard as one continuous tone of about 10 s (left and right, about 5 s each, both on the one speaker because of mono mix). **Pass.**
+- One cold start on one unit, so an intermittent fault can't be ruled out. The fixed EDID override means the Pi doesn't depend on what the panel reports at boot, which may be why it works. Waiting for M0YGH's results on their units.
