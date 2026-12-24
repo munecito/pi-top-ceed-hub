@@ -73,9 +73,8 @@ kernel 6.18 or newer.
 
 - **The low-battery shutdown is experimental.** It has been tested with a simulated battery, but not yet with one that
   really runs down. Save your work when you see the warnings.
-- **UPower can act as a backstop.** When it is running, its default settings power off at 2%, below this package's 5%. Our Raspberry Pi
-  OS Trixie test laptop didn't have it, and installing it was not enough: it didn't start at boot. To install it and turn it on:
-  `sudo apt install upower && sudo systemctl enable --now upower`
+- **UPower is the backstop.** With its default settings it powers off at 2%, below this package's 5%. The package depends on
+  UPower and starts it together with the low-battery service, so you don't need to set it up. The power-off at 2% is not tested.
 - **The driver writes to the battery.** To read the charge in mAh or mWh, it switches the units in the battery's BatteryMode
   register and then puts them back. The desktop's battery icon causes this all the time: we counted 35 writes in 25 seconds.
   This is standard Smart Battery behaviour, but pi-top's own software only ever read the battery. Reading the percentage, as the
@@ -108,6 +107,9 @@ including the console and the login screen.
 
 The v2 speaker uses I2S instead of HDMI audio. The installer looks for it at I2C address 0x43. If it is there, the installer adds
 `dtoverlay=hifiberry-dac` to config.txt, and after a reboot the speaker is the default sound output.
+
+The speaker pops when its sound card switches on or off. ceed-hub keeps the card on after the first sound, so it does not
+pop between sounds. This uses a little more power.
 
 Other boards can use the same address. If the installer gets it wrong, or you add the speaker later, choose yourself and reboot:
 

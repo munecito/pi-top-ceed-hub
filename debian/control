@@ -24,7 +24,7 @@ Description: support for the pi-top v1 hub (pi-topCEED) on current Raspberry Pi 
 
 Package: ceed-hub-battery
 Architecture: all
-Depends: ceed-hub (= ${binary:Version}), python3, libglib2.0-bin, ${misc:Depends}
+Depends: ceed-hub (= ${binary:Version}), python3, libglib2.0-bin, upower, ${misc:Depends}
 Recommends: linux-headers-rpi-v8
 Description: battery support for the original pi-top laptop (v1 hub)
  For the original pi-top laptop only: the pi-topCEED has no battery.
