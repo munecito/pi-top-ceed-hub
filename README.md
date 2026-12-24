@@ -39,6 +39,29 @@ Watch this repository, or open an issue to say you can test.
 in left (L) or right (R) mode plays only that channel of stereo audio. With one speaker, run
 `sudo ceed-hub-setup --speaker-mix mono` so that it plays both channels (see [Use](#use)).
 
+## The original pi-top laptop
+
+Tested on this pi-top [1] by [munecito](https://github.com/munecito).
+
+![pi-top [1] laptop running Raspberry Pi OS Trixie](docs/photos/laptop-open.jpg)
+
+| Part | Details |
+|---|---|
+| Laptop | Original pi-top [1] with the pi-top v1 hub |
+| Computer | Raspberry Pi 4 Model B Rev 1.5, 8 GB |
+| Screen | 1920x1080, panel LC133LF2L01 |
+| Keyboard | Built in (USB ID 258a:6a88) |
+| Speaker | pi-topSPEAKER v2 |
+| Battery | Pi-Top Battery v2.1 (CEED LTD), Li-ion, 14.8 V, 2900 mAh (42.9 Wh); holds 95 % of that today |
+| Storage | 32 GB microSD card |
+| System | Raspberry Pi OS Trixie (Debian 13), 64-bit |
+
+| Battery icon | Inside: hub, v2 speaker and Pi 4 |
+|---|---|
+| ![Battery icon on the desktop](docs/photos/battery-icon.jpg) | ![The hub, speaker and Raspberry Pi 4 inside the laptop](docs/photos/inside.jpg) |
+
+![The keyboard and trackpad](docs/photos/keyboard.jpg)
+
 ## Install
 
 Download `ceed-hub_<version>_all.deb` from the [Releases](https://github.com/uChip/pi-top-ceed-hub/releases) page, then:
@@ -165,6 +188,12 @@ the repository as context, and it can answer questions or make changes with the 
 - **claude.ai.** Upload or paste `CLAUDE.md`, `docs/research-notes.md` and the relevant source file, and ask your question.
 
 Bug reports and pull requests are welcome through GitHub issues.
+
+## Contributors
+
+- [uChip](https://github.com/uChip): the project, tested on a pi-topCEED. The code was written with Claude (Anthropic).
+- [munecito](https://github.com/munecito): original pi-top laptop support (brightness keys, pi-topSPEAKER v2 and the battery),
+  testing on a pi-top [1] with a Raspberry Pi 4, and the laptop photos.
 
 ## License
 
