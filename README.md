@@ -39,6 +39,8 @@ Watch this repository, or open an issue to say you can test.
 **Speakers:** the pi-topSPEAKER v1 was an optional add-on, so a CEED may have none, one or two. A single speaker
 in left (L) or right (R) mode plays only that channel of stereo audio. With one speaker, run
 `sudo ceed-hub-setup --speaker-mix mono` so that it plays both channels (see [Use](#use)).
+The original pi-top laptop above has the newer pi-topSPEAKER v2 instead. It is found and set up at install (see
+[pi-topSPEAKER v2](#pi-topspeaker-v2)), and `--speaker-mix` does not apply to it.
 
 ## The original pi-top laptop
 
