@@ -1,6 +1,9 @@
 [Unit]
 Description=pi-top laptop battery: low-battery warning and safe shutdown (ceed-hub)
 Documentation=https://github.com/uChip/pi-top-ceed-hub
+# UPower powers off at 2%, a backstop below this service's 5%.
+Wants=upower.service
+After=upower.service
 
 [Service]
 ExecStart=/usr/bin/python3 -I -B /usr/lib/ceed-hub/battery_guard.py

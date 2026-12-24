@@ -44,14 +44,16 @@ Raspberry Pi 3B, a pi-topSPEAKER v1 and a pi-topPROTO.
   It answers at I2C 0x43 (pi-top's SDK uses the same address), so `ceed-hub-setup` enables it when a read there works and no v1
   speaker is found. 0x43 is a common address and the overlay uses the I2S GPIO pins, so `--speaker v1|v2` overrides this and is
   remembered in `/etc/default/ceed-hub`. The logic test is `tests/test_speaker_setup.py`.
+  It pops when its card switches on or off. `52-ceed-hub-speaker-v2.conf` keeps the card on after the first sound.
 - pi-top v1 laptop battery: a standard Smart Battery (SBS) at I2C 0x0B. It sometimes misses a request (error -121), so the
   driver needs `sbs,i2c-retry-count`. With 10 retries, 60 of 60 full reads worked.
   pi-topd only read the battery. `sbs-battery` also writes: energy and charge reads switch the units bit (15) of BatteryMode
   (0x03) and restore it. Traced on the test laptop: 35 writes in 25 s from `wf-panel-pi`, 12 for one read of `uevent`, all to 0x03. Capacity (%) and status reads, all that `battery_guard.py` uses, don't write. Don't change the overlay's
   `compatible` to a TI part or add `sbs,disable-charger-broadcasts`: both add more writes.
-- UPower was not installed on the Trixie test laptop, and the panel's battery icon reads `/sys/class/power_supply` directly. After `apt install upower`
-  the service is disabled and didn't run after a reboot; after `systemctl enable upower` it did. When running, it reads this battery well and its critical action is PowerOff (sleep isn't
-  available) at 2%, a backstop below the guard's 5%. That power-off itself has not been tested.
+- UPower was not installed on the Trixie test laptop, and the panel's battery icon reads `/sys/class/power_supply` directly.
+  `ceed-hub-battery` depends on it, and its service starts it (`Wants=upower.service`), even when `upower.service` is disabled.
+  It reads this battery well and its critical action is PowerOff (sleep isn't available) at 2%, a backstop below the guard's
+  5%. That power-off itself has not been tested.
 - The stock PSU is 18 V 1 A, 5.5 mm, centre positive. Undervoltage on the test Pi 3B came from the hub-to-Pi
   connectors, not the supply: reseating them cleared it (see research notes). The hub's 5 V regulator is a TPS54332 (3.5 A max).
 
