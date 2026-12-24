@@ -182,3 +182,9 @@ Background: M0YGH reported that CEED sound sometimes failed after the first powe
 - Speaker detection (PR #2) before install, read-only: 0x71 answered, 0x43 did not, so `detect_speaker()` returned v1. After install, config.txt was unchanged (no hifiberry-dac line) and /etc/default/ceed-hub kept only SPEAKER_MIX=mono.
 - After install: both services active, the v1 speaker re-initialised with mono mix, HDMI still the default sink. Brightness 1 and back to 8 seen on screen; the test tone heard.
 - Not tested by us: a v2 speaker on a CEED, ceed-hub-battery on a laptop (munecito tested it on a Pi 4), anything on a Pi 5.
+
+## Battery: real discharge test, and the driver in the kernel (2026-12-24)
+- Reported by munecito in https://github.com/raspberrypi/linux/pull/7902, on the pi-top laptop with that PR's trial kernel (6.18.70-v8+, `rpi-update pulls/7902`) and the kernel's own `sbs-battery` module.
+- Unplugged at about 12:32 at about 96%, mostly idle. Warnings at 15% (16:22) and 10% (16:34); at 5% (16:44) the last warning came and the laptop shut itself down, after about 4 h 15 min. With the charger back it started normally, with no filesystem errors in the boot messages. One run on one laptop, so the shutdown stays experimental.
+- The PR (`CONFIG_BATTERY_SBS=m` in all five Raspberry Pi defconfigs) was merged into `rpi-6.18.y` the same day. Not yet known: which packaged kernel will first include it.
+- `BUILD_EXCLUSIVE_CONFIG="!CONFIG_BATTERY_SBS"` in the DKMS config skips kernels that have the driver. Checked with DKMS 3.2.2 and dummy kernel configs (driver set: skipped; not set: goes on to build), not yet on a Pi. To check: `dkms status` shows no build for that kernel, and `modinfo -n sbs-battery` points to `kernel/drivers/power/supply/`.

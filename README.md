@@ -97,13 +97,13 @@ sudo apt install ./ceed-hub_<version>_all.deb ./ceed-hub-battery_<version>_all.d
 sudo reboot
 ```
 
-It builds the kernel's own `sbs-battery` driver with DKMS, because Raspberry Pi OS does not include it. This needs
-kernel 6.18 or newer. We have
-[asked Raspberry Pi](https://github.com/raspberrypi/linux/issues/7901) to include the driver in their kernel, and
-[their change for it](https://github.com/raspberrypi/linux/pull/7902) is not merged yet.
+It builds the kernel's own `sbs-battery` driver with DKMS, because Raspberry Pi OS kernels have not included it. This needs
+kernel 6.18 or newer. Raspberry Pi
+[merged a change](https://github.com/raspberrypi/linux/pull/7902) on 24 December 2026 that adds the driver to their 6.18
+kernel, but it still has to reach a kernel update. DKMS skips kernels that already include the driver. The rest of this package is still needed.
 
-- **The low-battery shutdown is experimental.** It has been tested with a simulated battery, but not yet with one that
-  really runs down. Save your work when you see the warnings.
+- **The low-battery shutdown is experimental.** It has worked in one full discharge on one laptop: warnings at 15% and 10%, then
+  a shutdown at 5%, after about 4 hours 15 minutes of mostly idle use. Save your work when you see the warnings.
 - **UPower is the backstop.** With its default settings it powers off at 2%, below this package's 5%. The package depends on
   UPower and starts it together with the low-battery service, so you don't need to set it up. The power-off at 2% is not tested.
 - **The driver writes to the battery.** To read the charge in mAh or mWh, it switches the units in the battery's BatteryMode
