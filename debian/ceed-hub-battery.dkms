@@ -7,4 +7,6 @@ MAKE[0]="make -C ${kernel_source_dir} M=${dkms_tree}/${PACKAGE_NAME}/${PACKAGE_V
 CLEAN="make -C ${kernel_source_dir} M=${dkms_tree}/${PACKAGE_NAME}/${PACKAGE_VERSION}/build clean"
 # Older kernels lack functions that this version of the driver uses.
 BUILD_EXCLUSIVE_KERNEL_MIN="6.18"
+# Skip kernels that already include the driver (raspberrypi/linux PR 7902).
+BUILD_EXCLUSIVE_CONFIG="!CONFIG_BATTERY_SBS"
 AUTOINSTALL="yes"
