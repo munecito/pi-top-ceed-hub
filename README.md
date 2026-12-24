@@ -31,8 +31,9 @@ This package brings the hardware back to full function with a small, self-contai
 | pi-topPULSE | ❌ not yet |
 | Original pi-top v1 laptop battery | ✅ with the extra `ceed-hub-battery` package (the CEED has no battery) |
 
-Tested on a Raspberry Pi 3B in a pi-topCEED, including clean installs on fresh Raspberry Pi OS images.
-Work on Raspberry Pi 5 support starts in early 2027. **Pi 4 owners:** we'd like your help testing then.
+Tested on a Raspberry Pi 3B in a pi-topCEED, including clean installs on fresh Raspberry Pi OS images, and on an original
+pi-top [1] laptop with a Raspberry Pi 4 (8 GB) and a pi-topSPEAKER v2.
+Work on Raspberry Pi 5 support starts in early 2027. **Pi 4 owners with a pi-topCEED:** we'd like your help testing then.
 Watch this repository, or open an issue to say you can test.
 
 **Speakers:** the pi-topSPEAKER v1 was an optional add-on, so a CEED may have none, one or two. A single speaker
