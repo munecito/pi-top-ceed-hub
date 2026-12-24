@@ -59,7 +59,8 @@ Raspberry Pi 3B, a pi-topSPEAKER v1 and a pi-topPROTO.
 
 ## Not yet done (good first tasks)
 - pi-topPULSE.
-- The low-battery shutdown is experimental: it has only been tested with a simulated battery, not a really empty one.
+- The low-battery shutdown is experimental: besides the simulated battery, it has had one real
+  discharge test, on one laptop (2026-12-24, see research notes).
 - Raspberry Pi 4 and Pi 5 testing: micro-HDMI cabling, power budget, connector naming (HDMI-A-1 vs HDMI-A-2).
 - An ID-frame handshake at cold start, and optional labwc shortcuts for keyboards without brightness keys.
 - Note: volume keys are handled by Raspberry Pi OS (labwc → `wfpanelctl volumepulse`). Changing the volume while muted unmutes first; this is volumepulse behaviour, not a bug.
