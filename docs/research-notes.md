@@ -252,3 +252,10 @@ Background: M0YGH reported that CEED sound sometimes failed after the first powe
 - Unplugged at about 12:32 at about 96%, mostly idle. Warnings at 15% (16:22) and 10% (16:34); at 5% (16:44) the last warning came and the laptop shut itself down, after about 4 h 15 min. With the charger back it started normally, with no filesystem errors in the boot messages. One run on one laptop, so the shutdown stays experimental.
 - The PR (`CONFIG_BATTERY_SBS=m` in all five Raspberry Pi defconfigs) was merged into `rpi-6.18.y` the same day. Not yet known: which packaged kernel will first include it.
 - `BUILD_EXCLUSIVE_CONFIG="!CONFIG_BATTERY_SBS"` in the DKMS config skips kernels that have the driver. Checked with DKMS 3.2.2 and dummy kernel configs (driver set: skipped; not set: goes on to build), not yet on a Pi. To check: `dkms status` shows no build for that kernel, and `modinfo -n sbs-battery` points to `kernel/drivers/power/supply/`.
+
+## 0.2.7 on the CEED (2026-12-30)
+- Built on the CEED; all three test files passed. Only `ceed-hub` was installed, over 0.2.6: the CEED has no battery. Compared with 0.2.6, its only functional change is the v2 speaker's WirePlumber setting.
+- After a reboot: both services active, no bad hub frames, brightness restored, v1 speaker initialised with the mono mix kept, HDMI still the default sink, `throttled=0x0`.
+- Tested by hand: brightness from the keyboard and the Screen Brightness app, the power button (shutdown and power-up), and music through the v1 speaker.
+- DKMS rule (PR #6), run with DKMS 3.2.2 on the Pi 5 dev machine against the real 6.18.65 `rpi-v8` headers: the driver builds as they are, and with `CONFIG_BATTERY_SBS=m` added to a copy it is skipped (exit 77, which the package's install script accepts). A full install on a kernel that includes the driver is not tested yet.
+- Not tested by us: ceed-hub-battery 0.2.7 on a laptop, and the v2 speaker.

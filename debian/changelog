@@ -1,3 +1,17 @@
+ceed-hub (0.2.7) unstable; urgency=medium
+
+  * pi-topSPEAKER v2: the sound card stays on after the first sound, so the
+    speaker no longer pops between sounds (PR #4, by munecito).
+  * ceed-hub-battery: install UPower and start it with the low-battery
+    service, so its 2% power-off is there as a backstop (PR #4, by munecito).
+  * ceed-hub-battery: don't build the sbs-battery driver for kernels that
+    already include it (PR #6, by munecito).
+  * README: the original pi-top laptop, with photos, and a contributors list
+    (PR #5, by munecito). The low-battery shutdown has now worked in one real
+    discharge test. It stays experimental.
+
+ -- uChip <4139830+uChip@users.noreply.github.com>  Wed, 30 Dec 2026 20:48:22 -0700
+
 ceed-hub (0.2.6) unstable; urgency=medium
 
   * pi-topSPEAKER v2 (I2S): found at I2C 0x43 and set up at install, with
