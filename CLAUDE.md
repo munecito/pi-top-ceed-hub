@@ -56,10 +56,13 @@ Raspberry Pi 3B, a pi-topSPEAKER v1 and a pi-topPROTO.
   5%. That power-off itself has not been tested.
 - The stock PSU is 18 V 1 A, 5.5 mm, centre positive. Undervoltage on the test Pi 3B came from the hub-to-Pi
   connectors, not the supply: reseating them cleared it (see research notes). The hub's 5 V regulator is a TPS54332 (3.5 A max).
+  Measured with the Pi 3B at brightness 10: 4.75 W idle and 8.4 W peak at the 18 V input, of which the backlight is about 1.9 W.
+  For a Pi 5 the likely limit is the hub-to-Pi wiring, not the regulator (estimate; see "Pi 3B power baseline" in the notes).
 
 ## Not yet done (good first tasks)
 - pi-topPULSE.
-- The low-battery shutdown is experimental: it has only been tested with a simulated battery, not a really empty one.
+- The low-battery shutdown is experimental: besides the simulated battery, it has had one real
+  discharge test, on one laptop (2026-12-24, see research notes).
 - Raspberry Pi 4 and Pi 5 testing: micro-HDMI cabling, power budget, connector naming (HDMI-A-1 vs HDMI-A-2).
 - An ID-frame handshake at cold start, and optional labwc shortcuts for keyboards without brightness keys.
 - Note: volume keys are handled by Raspberry Pi OS (labwc → `wfpanelctl volumepulse`). Changing the volume while muted unmutes first; this is volumepulse behaviour, not a bug.
