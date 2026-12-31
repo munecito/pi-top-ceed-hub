@@ -135,6 +135,7 @@ Decision: try powering the Pi 5 from the hub through the 40-pin connector first,
 - Powering the Pi directly from the wall supply would bypass the hub's power-off, so it is not the first choice.
 - The hub's USB-A port probably shares the 5 V regulator (not confirmed), so it is unlikely to offer more current. A forum user (DesH, pi-top v1 laptop) reports a Pi 5/CM5 running from that port with a short USB-C cable.
 - The 18 V supply's 3.5 A rating is not the 5 V limit. The limit is the hub's TPS54332 (3.5 A, 17.5 W chip maximum; the board's inductor and cooling may allow less).
+- Measured since (2026-12-30): the backlight takes about 1.9 W at the 18 V input; see "Pi 3B power baseline" below. The next item is the earlier estimate.
 - Budget, **estimated, not measured**: display and backlight 3-5 W. If all of it runs from the 5 V rail, about 2.5-2.9 A is left for the Pi and everything else. If the backlight runs from 18 V, more is left. pi-top's chief engineer says the display runs from 18 V (see the forum reports below), which would leave most of the 3.5 A.
 - Comparison: the user's other Pi 5 project (Pi 5 plus a Seeed mic array, servos and audio powered separately) runs from a 5 V 2 A supply over USB-C with no problems noticed.
 
@@ -142,7 +143,7 @@ Warnings on a Pi 5:
 - "Not capable of supplying 5 A": likely on 40-pin power, because there is no USB PD negotiation. Harmless in itself. `PSU_MAX_CURRENT=3000` in the EEPROM config skips the negotiation and assumes a 3 A supply; the desktop message may need turning off separately. Avoid `PSU_MAX_CURRENT=5000` and `usb_max_current_enable=1`: they raise the USB limit from 600 mA to 1.6 A, which the hub may not be able to spare.
 - Low voltage: a real sag. Fix the cause, don't hide it.
 
-Step 1, with the Pi 3B: measure the backlight's power.
+Step 1, with the Pi 3B: measure the backlight's power. **Done 2026-12-30**, see "Pi 3B power baseline" below.
 - Put a meter (10 A DC range) in series with the 18 V input. Idea: a short adapter lead, 5.5 mm barrel socket to barrel plug, with the positive wire broken out for the meter. Keep centre positive. The hub's jack takes a 5.5 x 2.1 mm plug; the 18 V 3.5 A supply has a 5.5 x 2.5 mm plug and is used with an adapter.
 - With the Pi idle, note the current at brightness 10, at brightness 1, and blanked (`ceed-hub blank` / `unblank`). Difference x 18 V = backlight power at the input.
 - Connect and disconnect the meter only with the power off, and don't short the 18 V.
@@ -162,6 +163,69 @@ Forum reports on a Pi 5 with the v1 hub (read 2026-12-20, not verified by us):
 - https://forum.pi-top.com/t/748 (April 2021): duwudi (forum title: pi-top Co-Founder & Chief Engineer) says the CEED's main display "is powered directly from the 18V power supply" and that "there is 3.5A available from the 5V DC-DC converter on the hub". If right, the display does not use up the 5 V budget above, and most of the 3.5 A is available to the Pi and accessories. Not confirmed on our board.
 - Same thread: a Pirate Audio display on the pi-topPROTO made the CEED's backlight go to zero. It was blamed on power, but that board is understood to use SPI0 CE1 (GPIO 7) for its screen, the same chip select as the hub, so the hub probably took the screen data as commands. Don't fit accessories that use SPI0 CE1: stray bytes could also set the shutdown bit.
 - https://forum.pi-top.com/t/1143 (January 2022): a Pi 4 on 32-bit Bullseye gave a distorted CEED picture until 1366x768 was set by hand. Check this in Pi 4 and Pi 5 tests.
+
+## Pi 3B power baseline (recorded 2026-12-30)
+Purpose: a baseline to judge whether the hub can power a Pi 5. Pi 3B, stock 18 V 1 A supply for every reading.
+- 18 V and current: inline DC power meter at the hub's input. 5 V and 3.3 V: multimeter at pi-topPROTO pins 2 and 1, relative to pin 6. USB 5 V: a cut USB cable in a Pi USB port, relative to the port shell.
+- `powerlog.sh` phases: 60 s idle, 300 s load, 60 s cool-down. Load 1 = a few seconds into the load; load 2 = peak current; load 3 = after heat throttling starts; cool 1 = a few seconds into cool-down; cool 2 = its end. Post-cooldown readings were taken a couple of minutes after powerlog exited.
+- "-" = not measured. The 5 V, 3.3 V and USB readings come from different runs, not the same moment.
+
+| Run | State | Input V | Input A | PROTO 5 V | PROTO 3.3 V | USB 5 V |
+|---|---|---|---|---|---|---|
+| After boot | shell | 18.283 | 0.200 | - | - | - |
+| | brightness 1 | 18.295 | 0.157 | - | - | - |
+| | blanked | 18.295 | 0.154 | - | - | - |
+| | brightness 10 | 18.269 | 0.260 | - | - | - |
+| 1, brightness 10 | idle | 18.268 | 0.270 | - | - | - |
+| | load 1 | 18.269 (a) | 0.445 | - | - | - |
+| | load 2 | - | 0.461 | - | - | - |
+| | load 3 | - | 0.445 | - | - | - |
+| | cool 1 | 18.266 | 0.275 | - | - | - |
+| | cool 2 | 18.270 | 0.262 | - | - | - |
+| 2, brightness 10 | idle | 18.268 | 0.270 | 5.06 | - | - |
+| | load 1 | 18.225 | 0.444 | 5.04 | - | - |
+| | load 2 | 18.222 | 0.457 | 5.04 | - | - |
+| | load 3 | 18.225 | 0.444 | 5.04 | - | - |
+| | cool 1 | 18.267 | 0.275 | 5.07 | - | - |
+| | cool 2 | 18.267 | 0.265 | 5.07 | - | - |
+| Post-cooldown | brightness 10 | 18.269 | 0.260 | 5.07 | - | - |
+| | brightness 1 | 18.295 | 0.157 | 5.07 | - | - |
+| Before run 3 | brightness 10 | 18.269 | 0.260 | - | 3.34 | - |
+| 3, brightness 10 | idle | 18.267 | 0.268 | - | 3.34 | - |
+| | load 1 | 18.228 | 0.435 | - | 3.34 | - |
+| | load 2 | 18.222 | 0.460 | - | 3.34 | - |
+| | load 3 | 18.227 | 0.437 | - | 3.34 | - |
+| | cool 1 | 18.266 | 0.277 | - | 3.34 | - |
+| | cool 2 | 18.267 | 0.263 | - | 3.34 | - |
+| Post-cooldown | brightness 10 | 18.270 | 0.260 | - | 3.34 | - |
+| | brightness 1 | 18.296 | 0.157 | - | 3.34 | - |
+| | brightness 6 | 18.285 | 0.201 | 5.07 | 3.34 | - |
+| Before run 4 | brightness 10 | 18.267 | 0.259 | - | - | 4.98 |
+| 4, brightness 10 | idle | 18.265 | 0.268 | - | - | 4.98 |
+| | load 1 | 18.225 | 0.430 | - | - | 4.87 |
+| | load 2 | 18.222 | 0.459 | - | - | 4.84 |
+| | load 3 (b) | - | - | - | - | - |
+| | cool 1 | 18.265 | 0.272 | - | - | 4.97 |
+| | cool 2 | 18.268 | 0.263 | - | - | 4.98 |
+| Post-cooldown | brightness 10 | 18.268 | 0.261 | - | - | 4.98 |
+| | brightness 1 | 18.295 | 0.158 | - | - | 4.98 |
+| | brightness 6 | 18.283 | 0.202 | - | - | 4.98 |
+| Hub powered down | after shutdown | 18.333 | 0.001 | - | - | - |
+
+(a) Probably a leftover idle reading; the other runs show about 18.225 V. (b) Missed. The raw data had USB 4.97 V here, which doesn't fit a loaded Pi, so it is left out.
+
+- The current spiked briefly to 0.350 A during boot. The meter can miss very short spikes. Under load, the current rose slowly with temperature until throttling began.
+
+Findings:
+- Input power with the Pi idle: 2.8 W blanked, 2.9 W at brightness 1, 3.7 W at 6, 4.75 W at 10. Peak with full CPU load at brightness 10: 8.4 W. **The backlight takes about 1.9 W at brightness 10.**
+- The PROTO 5 V read 5.07 V at both brightness 1 and 10. This hints that the backlight runs from 18 V, but the expected change on 5 V is only 10-20 mV, so it is not proof.
+- CPU load adds about 3.5 W at the input, or about 0.6 A at 5 V (assuming 88% converter efficiency, not measured). On the same assumption the 5 V regulator's peak load is about 1.1 A, or 1.5 A if the backlight is on 5 V too, against the chip's 3.5 A maximum.
+- From idle to peak load, the PROTO 5 V fell 0.03 V but the USB 5 V fell 0.14 V. That implies about 0.18 ohm between the two points, including the ground side and the Pi 3B's own board.
+
+What this suggests for a Pi 5 (**estimates, not yet proven**):
+- A Pi 5 at full CPU load with no extra USB devices needs roughly 1.6-2 A at 5 V, about 0.6-0.75 A at the 18 V input with the display on. The hub's regulator should manage it, though its cooling at that current is untested. The 3.5 A supply gives more margin than the stock 1 A one.
+- The hub-to-Pi wiring is the likely limit. Extrapolating the USB readings gives about 4.75 V at 1.5 A and 4.64 V at 2.0 A, close to where undervoltage warnings start. This is rough: the multimeter steps are 10 mV and a Pi 5's board will differ. Holding 4.75 V at 2.5 A needs about half the present path resistance.
+- Working expectation: a Pi 5 with no additional USB peripherals will be fine on the existing power setup. Step 2 above is the test. If the voltage is too low, use the fallbacks above.
 
 ## Sound after a cold start (2026-12-23)
 Background: M0YGH reported that CEED sound sometimes failed after the first power-on of the day, and came back after reseating the HDMI plug. Their OS version was not stated.
